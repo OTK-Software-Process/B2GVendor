@@ -101,7 +101,7 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form method="post" onSubmit={handleSubmit} className="space-y-6">
             {/* Step 1: User Account Details */}
             <div className="space-y-4">
               <h3 className="text-sm font-bold uppercase tracking-wider text-emerald-700 border-b border-slate-100 pb-2">

@@ -1,0 +1,42 @@
+# Overlay for the DAST scan (docker/security/dast.sh) -- a throwaway, OFFLINE copy of the
+# stack, compose project "b2gdast", that OWASP ZAP attacks on the stack's internal network.
+#
+# Production mode (the cookies, headers and error handling a real visitor meets), its own
+# database, and nothing that can leave: no egress proxy is started, so the API has no
+# route out (no email, no AI, no breached-password service, no government sites).
+# Two-step sign-in is off for staff ONLY here, so the scan can use a signed-in Super Admin
+# session and reach the admin routes too. The search and Poll Now rate limits are lifted
+# so the scan is not just a wall of 429s; the sign-in / sign-up / reset limits stay.
+
+services:
+  mongo:
+    # Only for the seeding step, and only on this machine.
+    ports: !override
+      - "127.0.0.1:${DAST_MONGO_PORT:-27517}:27017"
+
+  backend:
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/b2g-dast-perf
+      APP_URL: https://b2g.dast.test
+      CORS_ORIGIN: http://frontend:3000
+      COOKIE_SAMESITE: lax
+      MFA_ENCRYPTION_KEY: ${DAST_MFA_KEY:?dast.sh sets DAST_MFA_KEY}
+      MFA_REQUIRED_FOR_STAFF: "false"
+      SMTP_HOST: ""
+      AI_TAGGING_ENABLED: "false"
+      HTTPS_PROXY: ""
+      HTTP_PROXY: ""
+      SEARCH_RATE_LIMIT_PER_MINUTE: "1000000"
+      POLL_RATE_LIMIT_PER_MINUTE: "1000000"
+
+  frontend:
+    build:
+      args:
+        # The browser-side API address, as ZAP reaches it on the internal network.
+        NEXT_PUBLIC_API_URL: http://backend:4000/api/v1
+    environment:
+      NEXT_PUBLIC_API_URL: http://backend:4000/api/v1
+      # Listen on every network the container is on (Next.js binds to $HOSTNAME).
+      HOSTNAME: 0.0.0.0
+    ports: !reset []

@@ -104,7 +104,7 @@ export default function LoginPage() {
     return (
       <PublicShell>
         <div className="max-w-md mx-auto py-8 space-y-6">
-          <form onSubmit={handleVerify} className="bg-white border border-slate-200 rounded-3xl p-8 shadow-xs space-y-6">
+          <form method="post" onSubmit={handleVerify} className="bg-white border border-slate-200 rounded-3xl p-8 shadow-xs space-y-6">
             <div className="text-center space-y-2">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
                 <ShieldCheck className="h-7 w-7" />
@@ -213,7 +213,7 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form method="post" onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-xs font-bold text-slate-700 mb-1">
                 {lang === 'en' ? 'Email Address' : 'อีเมลผู้ใช้งาน'}

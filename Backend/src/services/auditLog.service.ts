@@ -101,6 +101,8 @@ function buildQuery(viewer: AuditViewer, f: ListAuditLogQuery): Record<string, u
     clauses.push({ createdAt: { ...(f.from ? { $gte: f.from } : {}), ...(f.to ? { $lte: f.to } : {}) } });
   }
   if (f.q) {
+    // Escaped to a literal (no regex syntax from the user) and capped at 200 characters by its schema.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     const pattern = new RegExp(escapeRegExp(f.q), 'i');
     clauses.push({
       $or: [{ entityLabel: pattern }, { entityId: pattern }, { 'actor.email': pattern }, { 'actor.name': pattern }, { action: pattern }, { entityType: pattern }]

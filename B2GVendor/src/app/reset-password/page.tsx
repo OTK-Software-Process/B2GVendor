@@ -88,7 +88,7 @@ export default function ResetPasswordPage() {
           )}
 
           {!done ? (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form method="post" onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {lang === 'en' ? 'New Password' : 'รหัสผ่านใหม่'}

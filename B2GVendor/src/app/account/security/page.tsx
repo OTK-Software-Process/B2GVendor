@@ -247,7 +247,7 @@ function EnableFlow({ lang, onEnabled }: { lang: Lang; onEnabled: (codes: string
 
   if (!setup) {
     return (
-      <form onSubmit={start} className={CARD}>
+      <form method="post" onSubmit={start} className={CARD}>
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
             <Smartphone className="h-5 w-5" />
@@ -284,7 +284,7 @@ function EnableFlow({ lang, onEnabled }: { lang: Lang; onEnabled: (codes: string
   }
 
   return (
-    <form onSubmit={confirm} className={CARD}>
+    <form method="post" onSubmit={confirm} className={CARD}>
       <div>
         <h2 className="text-lg font-extrabold text-slate-900">{en ? 'Scan, then confirm' : 'สแกนและยืนยัน'}</h2>
         <p className="text-xs text-slate-500">
@@ -421,7 +421,7 @@ function EnabledPanel({
         </p>
       </div>
 
-      <form onSubmit={regenerate} className={CARD}>
+      <form method="post" onSubmit={regenerate} className={CARD}>
         <h3 className="text-base font-bold text-slate-900">{en ? 'Make new recovery codes' : 'สร้างรหัสกู้คืนชุดใหม่'}</h3>
         <p className="text-sm text-slate-500">
           {en ? 'The old codes stop working at once. You need your password and a current code.' : 'รหัสชุดเก่าจะใช้ไม่ได้ทันที ต้องใช้รหัสผ่านและรหัสปัจจุบัน'}
@@ -453,7 +453,7 @@ function EnabledPanel({
           </p>
         </div>
       ) : (
-        <form onSubmit={turnOff} className={`${CARD} border-rose-200`}>
+        <form method="post" onSubmit={turnOff} className={`${CARD} border-rose-200`}>
           <h3 className="text-base font-bold text-rose-800">{en ? 'Turn off two-step sign-in' : 'ปิดการยืนยันตัวตนสองขั้นตอน'}</h3>
           <p className="text-sm text-slate-500">
             {en ? 'Your account will be protected by your password alone, and your other devices will be signed out.' : 'บัญชีจะป้องกันด้วยรหัสผ่านเพียงอย่างเดียว และอุปกรณ์อื่นจะถูกออกจากระบบ'}

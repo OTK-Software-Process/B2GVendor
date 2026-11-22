@@ -4,13 +4,13 @@ for
 
 **B2G Vendor**
 
-Version 0.4
+Version 0.5
 
 Prepared by Techaphatr Indhavivadhana
 
 OTK
 
-21/11/2026
+22/11/2026
 
 ---
 
@@ -22,6 +22,7 @@ OTK
 | 0.2 | 04/11/2026 | Techaphatr Indhavivadhana | Sections 4 and 5 brought in line with the implemented system: an implementation status on every FR and NFR; new FR-1.7 to FR-1.12, FR-2.11 to FR-2.13 and FR-5.5; security NFRs for the authentication, CSRF, header and document-handling work; new Section 5.6 Verification Requirements; open issues in Section 7.1 updated; the site-coverage assumption in Section 2.5 corrected. The use case model (Section 6) is unchanged. |
 | 0.3 | 11/11/2026 | Buravit Yenjit | Use case diagram (Section 6.1) updated. |
 | 0.4 | 21/11/2026 | Techaphatr Indhavivadhana | Statuses brought in line with the OWASP ASVS security work: email unsubscribe without login (FR-3.7), rate limits on search and Poll Now, one outbound allow-list for every call, the RSS request time limit, server-rendered public pages (SEO), the `npm test` runner, CI with a dependency audit, the performance suite and the browser test (Section 5.6). |
+| 0.5 | 22/11/2026 | Techaphatr Indhavivadhana | NFR-V5 security testing implemented: static analysis (Semgrep, CodeQL in CI) and an OWASP ZAP dynamic scan, with reports in `docs/security-reports/`; the issues they found are fixed. |
 
 ---
 
@@ -319,7 +320,7 @@ The requirements in this SRS rely on the following assumptions:
 
 This section organizes the specific functional requirements into logical features. Each feature includes a description, the specific system behaviors (`The system shall...`), and a traceability mapping to the corresponding User Story (US).
 
-Every requirement carries its implementation status as of 21/11/2026 (see Section 1.2). *Current* notes describe how the shipped system actually behaves where it adds detail to the requirement; *Next* notes describe the agreed follow-up work for anything not yet complete. How each feature is verified is summarized at the end of each feature and planned in Section 5.6.
+Every requirement carries its implementation status as of 22/11/2026 (see Section 1.2). *Current* notes describe how the shipped system actually behaves where it adds detail to the requirement; *Next* notes describe the agreed follow-up work for anything not yet complete. How each feature is verified is summarized at the end of each feature and planned in Section 5.6.
 
 ### 4.1 Account & Access Management
 
@@ -480,7 +481,7 @@ Every requirement carries its implementation status as of 21/11/2026 (see Sectio
 
 ## 5. Non-Functional Requirements
 
-Each requirement below carries its status as of 21/11/2026 (Section 1.2). Targets that have not been measured yet are marked *Planned* even where the design is intended to meet them; measuring them is part of Section 5.6.
+Each requirement below carries its status as of 22/11/2026 (Section 1.2). Targets that have not been measured yet are marked *Planned* even where the design is intended to meet them; measuring them is part of Section 5.6.
 
 ### 5.1 Performance Requirements
 
@@ -626,9 +627,9 @@ This section defines how the requirements above are verified, and the testing wo
   - *Current:* Playwright is set up in `B2GVendor/` (`npm run test:e2e`) with two tests of the Unsubscribe page in Chromium.
   - *Next:* The main journey of every use case, on all four browsers, in Thai and English, with automated WCAG 2.1 AA checks.
 
-- **NFR-V5 Security Testing** *(Partial)*: The controls in Section 5.3 shall be covered by automated tests, a dynamic application security scan, and a dependency vulnerability scan.
-  - *Current:* Automated checks cover CSRF, security headers, account enumeration, account lockout, sessions and cookie flags, two-step sign-in, search injection and document safety (`check:csrf`, `check:security-headers`, `check:auth-enumeration`, `check:login-lockout`, `check:login-session`, `check:mfa`, `check:mfa-crypto`, `check:search-filter`, `check:tor-files`), rate limits, the outbound allow-list and security logging (`check:rate-limits`, `check:logging-outbound`, `check:security-hardening`), passwords (`check:pwned-passwords`, `check:password-hasher`, `check:password-session`), prompt injection (`check:ai-prompt`), and the production deployment's TLS, MongoDB login, secrets and containers (`check:deployment-config`, `check:transport-security`, `check:secret-files`, and `docker/verify-deployment.sh` on a running stack). CI audits the dependencies of both apps on every run (`npm audit --audit-level=high`) and keeps an SBOM. The full stack was also tested once in production mode with a real browser, antivirus, egress proxy and mail server (`docs/B2GVendor_Security_Project_Document.docx`, section 6.4).
-  - *Next:* Add a dynamic scan (OWASP ZAP baseline) against the full stack, and cross-user access tests.
+- **NFR-V5 Security Testing** *(Implemented)*: The controls in Section 5.3 shall be covered by automated tests, a dynamic application security scan, and a dependency vulnerability scan.
+  - *Current:* Automated checks cover CSRF, security headers, account enumeration, account lockout, sessions and cookie flags, two-step sign-in, search injection and document safety (`check:csrf`, `check:security-headers`, `check:auth-enumeration`, `check:login-lockout`, `check:login-session`, `check:mfa`, `check:mfa-crypto`, `check:search-filter`, `check:tor-files`), rate limits, the outbound allow-list and security logging (`check:rate-limits`, `check:logging-outbound`, `check:security-hardening`), passwords (`check:pwned-passwords`, `check:password-hasher`, `check:password-session`), prompt injection (`check:ai-prompt`), and the production deployment's TLS, MongoDB login, secrets and containers (`check:deployment-config`, `check:transport-security`, `check:secret-files`, and `docker/verify-deployment.sh` on a running stack). CI audits the dependencies of both apps on every run (`npm audit --audit-level=high`) and keeps an SBOM. The full stack was also tested once in production mode with a real browser, antivirus, egress proxy and mail server (`docs/B2GVendor_Security_Project_Document.docx`, section 6.6).
+  - *Current:* Static analysis: Semgrep (13 rule sets) and GitHub CodeQL run in CI on every pull request and weekly (`.github/workflows/security-scans.yml`); the first Semgrep scan found 18 issues, 8 real and fixed, 10 false positives marked in the code. Dynamic scan: OWASP ZAP 2.17.0 scanned every API route and the website, signed in, on a throwaway offline copy in production mode (`bash docker/security/dast.sh`); it found 3 real issues, all fixed, and the re-scan none. Reports: `docs/security-reports/`. ZAP scans as one identity; access between users is covered by the checks (`check:admin-guard`, `check:admin-permissions`, `check:follow-tags`).
 
 - **NFR-V6 Performance Testing** *(Implemented)*: The targets in Section 5.1 shall be measured under load, on a dataset of realistic size, before release.
   - *Current:* `npm run perf` (k6) and `npm run perf:lighthouse` in `Backend/`, on a seeded set of 20,000 works; the results are in Section 5.1 and `Backend/perf/README.md`.

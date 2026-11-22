@@ -2,6 +2,20 @@ import { Request, Response } from 'express';
 import { packageShow, packageSearch, datastoreSearch } from '../integrations/dataGoTh.client';
 import { ok } from '../utils/apiResponse';
 import { AppError } from '../utils/AppError';
+import { logger } from '../utils/logger';
+
+// data.go.th unreachable, slow or answering with an error is not a fault of this
+// server: answer 503 with a plain message instead of an unexpected 500 (found by the
+// ZAP scan, which runs with no internet). Errors of our own (AppError) pass through.
+async function fromDataGoTh<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    logger.warn('data-go-th', 'data.go.th request failed', error);
+    throw AppError.serviceUnavailable('data.go.th could not be reached or returned an error. Please try again later.');
+  }
+}
 
 /**
  * Read-only admin passthrough onto data.go.th's own CKAN Action API
@@ -19,7 +33,7 @@ import { AppError } from '../utils/AppError';
  */
 
 export async function showPackage(req: Request, res: Response): Promise<void> {
-  const pkg = await packageShow(req.params.packageId);
+  const pkg = await fromDataGoTh(() => packageShow(req.params.packageId));
   ok(res, pkg);
 }
 
@@ -29,7 +43,7 @@ export async function showPackage(req: Request, res: Response): Promise<void> {
 // dataGoThResource.service.ts) where there's no single package id to look up.
 export async function searchPackages(req: Request, res: Response): Promise<void> {
   const { q, rows, sort } = req.query as { q?: string; rows?: number; sort?: string };
-  const result = await packageSearch({ query: q, rows, sort: sort ?? 'metadata_created desc' });
+  const result = await fromDataGoTh(() => packageSearch({ query: q, rows, sort: sort ?? 'metadata_created desc' }));
   ok(res, result);
 }
 
@@ -45,6 +59,6 @@ export async function searchDatastore(req: Request, res: Response): Promise<void
     }
   }
 
-  const result = await datastoreSearch(req.params.resourceId, { filters: parsedFilters, limit, offset });
+  const result = await fromDataGoTh(() => datastoreSearch(req.params.resourceId, { filters: parsedFilters, limit, offset }));
   ok(res, result);
 }

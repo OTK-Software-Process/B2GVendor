@@ -108,6 +108,8 @@ export async function listVendors(filter: VendorListFilter = {}) {
   if (filter.status) query.status = filter.status;
   if (filter.type) query.type = filter.type;
   if (filter.q) {
+    // Escaped to a literal (no regex syntax from the user) and capped at 200 characters by its schema.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     const pattern = new RegExp(escapeRegExp(filter.q), 'i');
     query.$or = [
       { name: pattern },

@@ -197,6 +197,8 @@ async function agenciesMatching(word: RegExp): Promise<{ siteIds: Types.ObjectId
 // title or description exactly -- the exact clauses cover works not yet
 // backfilled with searchText -- or the work's agency.
 async function wordCondition(word: string): Promise<Record<string, unknown>> {
+  // One search word, escaped to a literal; a search is at most 200 characters and 8 words.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const exact = new RegExp(escapeRegExp(word), 'iu');
   const { siteIds, tagIds } = await agenciesMatching(exact);
   return {

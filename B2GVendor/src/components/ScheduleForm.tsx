@@ -106,7 +106,7 @@ export function ScheduleForm() {
   };
 
   return (
-    <form onSubmit={handleSave} noValidate className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-6">
+    <form method="post" onSubmit={handleSave} noValidate className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
           <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">

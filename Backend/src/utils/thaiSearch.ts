@@ -103,6 +103,10 @@ export function buildThaiSearchRegex(query: string): RegExp {
   }
 
   const source = prefixTreeRegexSource(variants);
+  // Escaped literal characters merged into a prefix tree (no nested quantifiers), size-capped above.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   if (Buffer.byteLength(source) > MAX_TYPO_PATTERN_BYTES) return new RegExp(escaped.join(''), 'u');
+  // Escaped literal characters merged into a prefix tree (no nested quantifiers), size-capped above.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   return new RegExp(source, 'u');
 }

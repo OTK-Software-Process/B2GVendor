@@ -136,7 +136,7 @@ export default function NotificationSettingsPage() {
               </div>
             )}
 
-            <form onSubmit={handleSave} className="space-y-6">
+            <form method="post" onSubmit={handleSave} className="space-y-6">
               {/* Channel Toggles */}
               <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs space-y-4">
                 <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">

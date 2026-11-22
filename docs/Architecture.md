@@ -792,7 +792,7 @@ notes of the SRS requirement it names.
 | Search and browse (FR-4.x) | Thai-aware search, filters, sorts, status badges, site directory | 🔨 — extracted TOR text is not indexed; budget and date-range filters are in the API but not yet on the search page |
 | Work detail and TOR (FR-5.x) | Detail page, status history, PDF download, hash dedupe | ✅ — served over HTTPS by the production overlay (`docker-compose.prod.yml`) |
 | Security (SRS §5.3) | CSRF, headers, validation, lockout, hashing, rate limits on sign-in, sign-up and reset | ✅ — two-step sign-in for staff, and the dependency audit + SBOM in CI, session idle timeout, rate limits on search and poll. In a deployment (`docker-compose.prod.yml`): TLS 1.2/1.3 and Let's Encrypt, MongoDB login and TLS, secrets in the secret store, non-root containers ✅ — Let's Encrypt issuance is shown only on a public server |
-| Verification (SRS §5.6) | `npm test` runs all 52 `check:*` suites against throwaway databases; CI on every pull request (tests, lint, build, dependency audit + SBOM); k6 and Lighthouse performance suite; a Playwright browser test | ✅ — browser tests for every journey and browser, accessibility checks and a dynamic scan ⬜ |
+| Verification (SRS §5.6) | `npm test` runs all 52 `check:*` suites against throwaway databases; CI on every pull request (tests, lint, build, dependency audit + SBOM); k6 and Lighthouse performance suite; a Playwright browser test; static analysis (Semgrep, CodeQL) in CI and an OWASP ZAP dynamic scan (`docs/security-reports/`) | ✅ — browser tests for every journey and browser, and accessibility checks ⬜ |
 
 ### Open decisions
 

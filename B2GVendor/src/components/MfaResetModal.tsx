@@ -71,6 +71,7 @@ export function MfaResetModal({
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4 animate-fade-in">
       <form
+        method="post"
         onSubmit={submit}
         role="alertdialog"
         aria-modal="true"

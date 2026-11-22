@@ -91,6 +91,8 @@ export function totpAt(secretBase32: string, timeMs: number, options: { digits?:
  * mfa.service.ts): a valid code may be used once (ASVS V6.5.1).
  */
 export function matchingTimeStep(secretBase32: string, code: string, nowMs: number, driftSteps: number, digits = TOTP_DIGITS): number | null {
+  // `digits` is a number constant (6), not input.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   if (!new RegExp(`^\\d{${digits}}$`).test(code)) return null;
   const secret = base32Decode(secretBase32);
   const supplied = Buffer.from(code);

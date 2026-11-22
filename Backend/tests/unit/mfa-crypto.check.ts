@@ -88,6 +88,13 @@ function main(): void {
   record(throws(() => decrypt([parts[0], flip(parts[1]), parts[2], parts[3]].join('.'), boxKey, 'account-1')) !== null, 'changing the IV is detected');
   record(throws(() => decrypt([parts[0], parts[1], flip(parts[2]), parts[3]].join('.'), boxKey, 'account-1')) !== null, 'changing the authentication tag is detected');
   record(throws(() => decrypt([parts[0], parts[1], parts[2], flip(parts[3])].join('.'), boxKey, 'account-1')) !== null, 'changing the ciphertext is detected');
+  // Node accepts a GCM tag of 4 bytes and up unless the length is pinned; a genuine
+  // tag cut short would then still verify, and a short tag can be forged by trial.
+  const shortTag = (bytes: number): string => Buffer.from(parts[2], 'base64url').subarray(0, bytes).toString('base64url');
+  record(Buffer.from(parts[2], 'base64url').length === 16, 'the stored authentication tag is the full 16 bytes (128 bits)');
+  record([4, 8, 12, 15].every(bytes => throws(() => decrypt([parts[0], parts[1], shortTag(bytes), parts[3]].join('.'), boxKey, 'account-1')) !== null), 'a genuine tag cut down to 4, 8, 12 or 15 bytes is refused (only the full tag is accepted)');
+  const shortIv = Buffer.from(parts[1], 'base64url').subarray(0, 8).toString('base64url');
+  record(throws(() => decrypt([parts[0], shortIv, parts[2], parts[3]].join('.'), boxKey, 'account-1')) !== null, 'an IV that is not 12 bytes is refused');
   record(throws(() => decrypt(['v2', ...parts.slice(1)].join('.'), boxKey, 'account-1')) !== null && throws(() => decrypt('garbage', boxKey, 'account-1')) !== null, 'an unknown version, or something that is not an encrypted value, is refused');
   record(throws(() => decrypt(sealed, boxKey, 'account-1'.padEnd(500, 'x'))) !== null, 'a different associated value fails to decrypt');
   record(throws(() => parseKey(randomBytes(31).toString('base64'))) !== null && throws(() => parseKey('not base64 at all!')) !== null, 'a key that is not exactly 32 bytes is refused');

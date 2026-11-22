@@ -68,6 +68,16 @@ async function main(): Promise<void> {
   const unknown = await post('/auth/forgot-password', { email: 'nobody@example.co.th' });
   record(unknown.status === 200 && smtp.messages.length === 1, 'an unknown email gets the same 200 and no email is sent');
 
+  // ---- the mail server refuses the reset email: still the same answer as an unknown
+  // address (a 500 here used to reveal that the account exists), and no token is left
+  const other = await Account.create({ email: 'mailfail@example.co.th', passwordHash: 'SecurePass123', name: 'Mail Fail' });
+  smtp.rejectNextMessage();
+  const failed = await post('/auth/forgot-password', { email: 'mailfail@example.co.th' });
+  record(failed.status === unknown.status && JSON.stringify(failed.json) === JSON.stringify(unknown.json),
+    'when sending fails, a real account gets exactly the answer an unknown email gets', `${failed.status} ${JSON.stringify(failed.json)}`);
+  record((await Token.countDocuments({ accountId: other._id, purpose: 'password_reset' })) === 0,
+    'and the reset token of the failed email is withdrawn');
+
   // ---- use the link
   const reset = await post('/auth/reset-password', { token: rawToken, newPassword: 'NewSecurePass456', confirmNewPassword: 'NewSecurePass456' });
   record(reset.status === 200 && reset.json?.success === true, 'reset-password with the emailed token answers 200', `${reset.status} ${JSON.stringify(reset.json)}`);

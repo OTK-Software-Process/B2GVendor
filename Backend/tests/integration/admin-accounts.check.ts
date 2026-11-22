@@ -257,7 +257,7 @@ async function main(): Promise<void> {
   // ------------------------------------------------------------- password link
   capturedLogs.length = 0;
   const forgot = await call('POST', '/auth/forgot-password', undefined, { email: 'wipa@example.com' });
-  record(forgot.status === 500, 'forgot-password fails when SMTP is not configured', String(forgot.status));
+  record(forgot.status === 503, 'forgot-password answers 503 (service unavailable) when SMTP is not configured', String(forgot.status));
   record(!/reset-password(\/|#token=)/.test(forgot.text), 'the failed response does not expose a reset link');
   record(await Token.countDocuments({ accountId: v2Id, purpose: 'password_reset' }) === 0, 'a reset token is not left behind when email fails');
 

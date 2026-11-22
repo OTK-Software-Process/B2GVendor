@@ -57,6 +57,8 @@ export async function listAdminTags(filter: ListAdminTagsFilter = {}): Promise<A
   if (filter.facet) query.facet = filter.facet;
   if (!filter.includeRetired) query.retired = { $ne: true };
   if (filter.search) {
+    // Escaped to a literal (no regex syntax from the user) and capped at 200 characters by its schema.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
     const pattern = new RegExp(escapeRegex(filter.search.trim()), 'i');
     query.$or = [{ name: pattern }, { aliases: pattern }];
   }
@@ -315,6 +317,8 @@ export async function findOrCreateAiTag(rawName: string, facet: Exclude<TagFacet
   const byTerm = active.find(t => [t.name, ...(t.aliases ?? [])].some(term => tagKey(term) === key));
   if (byTerm) return byTerm;
 
+  // The AI tag name is escaped to a literal and cut to 200 characters above.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const pattern = new RegExp(`^${escapeRegex(name)}$`, 'i');
   try {
     return await Tag.create({ name, facet, aliases: [] });

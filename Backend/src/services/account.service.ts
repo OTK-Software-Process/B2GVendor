@@ -109,31 +109,32 @@ async function notifyPasswordChanged(account: { email: string; name: string }, h
   }
 }
 
+// The answer never says whether the email has an account (ASVS V6.3.8): an unknown
+// address and a known one get the same response, also when sending FAILS. A failed
+// send used to answer 500 for a real account but 200 for an unknown one, which told
+// anyone watching that the account exists while mail was down (found by the ZAP
+// scan's "Application Error Disclosure" alert). Now it is logged and the reset
+// token withdrawn, and the visitor gets the normal answer.
 export async function forgotPassword(email: string): Promise<void> {
+  // No mail server at all: the same 503 for every address (nothing to tell apart).
+  if (!isEmailConfigured()) {
+    logger.error("account", "forgot-password: SMTP is not configured; no reset email can be sent");
+    throw AppError.serviceUnavailable("Password reset by email is not available right now. Please try again later.");
+  }
+
+  const account = await Account.findOne({ email: email.trim().toLowerCase() });
+  logger.security("info", "auth.password_reset.requested", { email: maskEmail(email), accountFound: !!account });
+
+  if (!account) {
+    return;
+  }
+
+  const rawToken = await issueToken(account._id, "password_reset");
   try {
-    if (!isEmailConfigured()) {
-      throw new Error("SMTP is not configured; email could not be sent.");
-    }
-
-    const account = await Account.findOne({ email: email.trim().toLowerCase() });
-    logger.security("info", "auth.password_reset.requested", { email: maskEmail(email), accountFound: !!account });
-
-    if (!account) {
-      return;
-    }
-
-    const rawToken = await issueToken(account._id, "password_reset");
-    try {
-      await sendPasswordResetEmail(account.email, account.name, rawToken);
-    } catch (error) {
-      await invalidateTokens(account._id, "password_reset");
-      throw error;
-    }
+    await sendPasswordResetEmail(account.email, account.name, rawToken);
   } catch (error) {
-    logger.error("account", "forgot-password could not send the reset email", error);
-    throw AppError.internalError(
-      "An error occurred while processing the password reset request.",
-    );
+    await invalidateTokens(account._id, "password_reset");
+    logger.error("account", "forgot-password could not send the reset email; the token was withdrawn", error);
   }
 }
 

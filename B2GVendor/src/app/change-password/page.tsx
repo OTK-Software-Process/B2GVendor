@@ -121,7 +121,7 @@ export default function ChangePasswordPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form method="post" onSubmit={handleSubmit} className="space-y-4">
                   <div>
                     <label htmlFor="currentPassword" className="mb-1.5 block text-xs font-bold text-slate-700">
                       {lang === 'en' ? 'Current Password' : 'รหัสผ่านปัจจุบัน'}

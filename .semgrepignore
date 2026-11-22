@@ -1,0 +1,26 @@
+# Paths Semgrep (SAST) skips. A .semgrepignore replaces Semgrep's built-in list, so
+# that list is repeated here. The scan covers the code that ships: Backend/src,
+# B2GVendor/src, the Dockerfiles, compose files, docker/ config and the CI workflows.
+
+# Everything git ignores (node_modules, .next, dist, .env files, demo-tunnel/ ...)
+:include .gitignore
+
+# Dependencies and build output
+node_modules/
+.next/
+build/
+dist/
+coverage/
+*.min.js
+
+# Test code, the load-test suite and the data-source exploration scripts: not shipped
+test/
+tests/
+Backend/perf/
+testAPI/
+
+# Documents and the ASVS workbook
+docs/
+*.md
+*.xlsx
+*.docx

@@ -89,7 +89,7 @@ export default function ForgotPasswordPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form method="post" onSubmit={handleSubmit} className="space-y-4">
                   <div>
                     <label htmlFor="email" className="mb-1.5 block text-xs font-bold text-slate-700">
                       {lang === 'en' ? 'Email Address' : 'อีเมลผู้ใช้งาน'}

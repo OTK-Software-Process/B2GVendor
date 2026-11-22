@@ -292,6 +292,15 @@ CI (`.github/workflows/ci.yml`) runs on every pull request, every push to `main`
 
 Performance and load tests (k6 + Lighthouse, on a seeded 20,000-work data set): see [Backend/perf/README.md](Backend/perf/README.md) — `npm run perf`, `npm run perf:lighthouse`.
 
+Security scans (reports in [docs/security-reports/](docs/security-reports/)):
+
+```bash
+sh docker/security/semgrep.sh     # SAST: Semgrep over the shipped code; fails on any finding
+bash docker/security/dast.sh      # DAST: OWASP ZAP against a throwaway, offline copy of the stack (about an hour)
+```
+
+`.github/workflows/security-scans.yml` runs **CodeQL** (`security-extended`) and the same **Semgrep** scan on every pull request, every push to `main` and weekly, and lists both under GitHub's Security → Code scanning. A false positive is marked in the code with a `nosemgrep: <rule>` comment that says why. All actions in both workflows are pinned to a commit SHA.
+
 ### testAPI
 
 Exploration scripts against the real e-GP RSS feed and data.go.th — see [testAPI/readme.md](testAPI/readme.md) for the full command list.

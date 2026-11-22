@@ -1,0 +1,75 @@
+# Static application security testing (SAST) on every pull request, every push to
+# main, on demand and weekly (a new rule can find something in code nobody touched).
+#
+#   codeql   -- GitHub CodeQL, JavaScript/TypeScript (Backend/ and B2GVendor/), the
+#               "security-extended" query suite. No build is needed for JS/TS.
+#   semgrep  -- Semgrep CE with the rule sets in docker/security/semgrep.sh (OWASP Top 10,
+#               Node/Express, React/Next.js, secrets, Docker, GitHub Actions); fails on any
+#               finding. A false positive is marked in the code with `nosemgrep: <rule>`
+#               and the reason (docs/security-reports/SAST-report.md).
+#
+# Both upload SARIF, so every alert is listed under Security -> Code scanning
+# (free for a public repository). Actions are pinned to a commit, not a tag that
+# its owner could move (supply chain; Semgrep rule github-actions-mutable-action-tag).
+
+name: Security scans
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 1'
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL (JavaScript/TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          queries: security-extended
+          # The same scope as Semgrep: the code that ships, not tests or tooling.
+          config: |
+            paths-ignore:
+              - '**/node_modules/**'
+              - '**/tests/**'
+              - 'Backend/perf/**'
+              - 'testAPI/**'
+      - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          category: /language:javascript-typescript
+
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    container:
+      image: semgrep/semgrep:1.186.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: sh docker/security/semgrep.sh semgrep-results
+      - uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        if: always()
+        with:
+          sarif_file: semgrep-results/semgrep.sarif
+          category: semgrep

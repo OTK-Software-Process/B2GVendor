@@ -26,6 +26,7 @@ use it is [Deployment.md](Deployment.md), and `docker/verify-deployment.sh` prov
 13. [Logging](#13-logging) — V16.1.1, V16.2.3–V16.2.5, V16.3.1–V16.3.3, V16.4.1–V16.4.3
 14. [Deployment](#14-deployment) — V3.5.4, V4.1.2, V12.1.1, V12.1.2, V12.2.1, V12.2.2, V12.3.1, V13.2.1–V13.2.3, V13.3.1, V13.3.2, V14.2.4
 15. [Two-step sign-in](#15-two-step-sign-in) — V6.3.3, V6.4.4, V6.5.1–V6.5.6, V6.5.8
+16. [Security scans (SAST and DAST)](#16-security-scans-sast-and-dast)
 
 ---
 
@@ -514,3 +515,23 @@ time-based one-time password, TOTP, RFC 6238) and ten **recovery codes** for whe
   steps are in [Deployment.md](Deployment.md#5-day-to-day).
 - **Not covered:** hardware security keys / passkeys (WebAuthn), SMS or email codes (deliberately not
   offered: a phone number or inbox is a weaker factor than the app), and a trusted-device "remember me".
+
+---
+
+## 16. Security scans (SAST and DAST)
+
+Two scans look for what the checks above might miss. Full reports: [security-reports/](security-reports/).
+
+| Scan | Tool | How | Result (22/11/2026) |
+| :--- | :--- | :--- | :--- |
+| SAST | Semgrep CE 1.186.0, 13 rule sets (279 rules); GitHub CodeQL `security-extended` | `sh docker/security/semgrep.sh`; CI `.github/workflows/security-scans.yml` on every pull request, push to `main` and weekly | 18 findings: 8 real, fixed (a GCM tag length that was not pinned, 7 CI actions on movable tags), 10 false positives marked `nosemgrep` with the reason; re-run: 0. CodeQL: results after its first run on GitHub |
+| DAST | OWASP ZAP 2.17.0, every API route and the website, signed in, passive + active scan | `bash docker/security/dast.sh` (a throwaway, offline copy in production mode) | 11 alert types: 3 real, fixed (`forgot-password` revealed accounts while mail failed; data.go.th failures answered 500; forms could put a password in the URL); re-scan: no real issue left |
+
+- **SAST in CI fails on any new finding.** A real one is fixed; a false positive gets a
+  `nosemgrep: <rule>` comment that says why, next to the code.
+- **Accepted from the DAST scan:** `style-src 'unsafe-inline'` (React's inline style attributes
+  cannot carry a nonce; scripts still need it) and `report-uri` instead of `report-to` (Chromium
+  never delivered `report-to` reports).
+- **Re-run the DAST scan** before a release and after any change to authentication, sessions,
+  headers or input handling.
+
