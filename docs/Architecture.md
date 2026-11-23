@@ -671,20 +671,20 @@ not do — because those are the ones a well-meaning change quietly breaks.
 
 | Layer | Choice | Version | Why this one |
 | :--- | :--- | :--- | :--- |
-| Frontend | Next.js App Router, React, Tailwind CSS | 16.3 · 19.2 · 4 | One routing model for public and admin screens; Thai and English from one codebase |
-| UI details | `lucide-react` icons, Zod for form schemas | 1.x · 4 | — |
-| API | Express, TypeScript | 4.21 · 5.7 | A small, well-understood REST surface |
-| Validation | Zod | 3.24 | Every route's body, query and params, strict |
-| Database | MongoDB, Mongoose | 7 (Compose) · 8.9 | Works are irregular (documents, prices and deadlines are sometimes absent); it also holds the job queue |
-| Poll scheduling | `node-cron`, a database-backed `PollJob` queue | 3 | A once-a-minute tick plus a claim loop; no second infrastructure service |
-| Feeds | `fast-xml-parser`, Windows-874 decoding | — | The e-GP feed is Windows-874, not UTF-8 |
-| Documents | `pdf-parse`, `adm-zip`, an HTML-to-text helper | — | Read PDF text, unpack zips of PDFs, read the one announcement page |
+| Frontend | Next.js App Router, React, Tailwind CSS | 16.4 · 19.2 · 4.3 | One routing model for public and admin screens; Thai and English from one codebase |
+| UI details | `lucide-react` icons, Zod for form schemas | 1.31 · 4.6 | — |
+| API | Express, TypeScript | 4.22 · 5.9 | A small, well-understood REST surface |
+| Validation | Zod | 4.6 | Every route's body, query and params, strict |
+| Database | MongoDB, Mongoose | 7 (Compose) · 8.24 | Works are irregular (documents, prices and deadlines are sometimes absent); it also holds the job queue |
+| Poll scheduling | `node-cron`, a database-backed `PollJob` queue | 4.6 | A once-a-minute tick plus a claim loop; no second infrastructure service |
+| Feeds | `fast-xml-parser`, Windows-874 decoding | 5.12 | The e-GP feed is Windows-874, not UTF-8 |
+| Documents | `pdf-parse`, `adm-zip`, an HTML-to-text helper | 1.1 · 0.6 | Read PDF text, unpack zips of PDFs, read the one announcement page |
 | AI | OpenRouter (default model `qwen/qwen3.5-flash-02-23`) or Vertex AI (`gemini-2.0-flash-001`) | — | Swappable by `AI_PROVIDER`; same prompt and parser either way |
-| Email | Nodemailer over SMTP | 6 | The only outbound channel besides the in-app centre |
-| Security | `helmet`, `express-rate-limit`, `bcryptjs`, `cors` | 8 · 7 · 3 · 2 | Headers, throttling, hashing, origins |
+| Email | Nodemailer over SMTP | 10.6 | The only outbound channel besides the in-app centre |
+| Security | `helmet`, `express-rate-limit`, `bcryptjs`, `cors` | 8.3 · 7.5 · 3.0 · 2.8 | Headers, throttling, hashing, origins |
 | Runtime | Node | 20 | `node:20-alpine` in both Dockerfiles |
-| Tests | Plain `tsx` check scripts, run per area | — | Each builds a throwaway database and local mock servers; no framework |
-| Infrastructure | Docker Compose | — | One command brings up all four services |
+| Tests | Plain `tsx` check scripts, run per area or all at once with `npm test`; Playwright for the browser test | tsx 4.23 · Playwright 1.65 | Each builds a throwaway database and local mock servers; no framework |
+| Infrastructure | Docker Compose | — | One command brings up the four application services and the security services (`proxy`, `clamav`, `loki`, `alloy`, `alertmanager`); `docker-compose.prod.yml` adds the HTTPS edge for production |
 
 **Why Mongo is also the queue:** the alternative is a second infrastructure service for a workload of
 a handful of agencies, polled once a day by default and never more often than every two hours. An atomic `findOneAndUpdate` claim gives at-most-one

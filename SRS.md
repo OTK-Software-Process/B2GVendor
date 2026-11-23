@@ -397,7 +397,7 @@ Every requirement carries its implementation status as of 22/11/2026 (see Sectio
   - FR-2.3, FR-2.3a, FR-2.4, FR-2.5, FR-2.10 → the *Poll Government Site* use case (Section 6.2)
   - FR-2.13 → customer scope requirement (see Section 5.5, Topic Scope Rule)
 
-- **Verification:** Covered today by `check:source-config` (the Super Admin gate on every source-configuration write; adding, editing, enabling and disabling a site; what is refused before saving; Verify live and the suggestions over HTTP; and that each change reaches the next poll, run against a mock e-GP feed), `check:poll-control`, `check:admin-ingestion`, `check:html-tor`, `check:price`, `check:facts`, `check:facts-db`, `check:facts-ingestion`, `check:tor-files` and `check:deptid-suggest`, all against local mock e-GP and `data.go.th` servers. `check:ingestion` currently points at a missing test file and must be repaired (Section 5.6).
+- **Verification:** Covered today by `check:source-config` (the Super Admin gate on every source-configuration write; adding, editing, enabling and disabling a site; what is refused before saving; Verify live and the suggestions over HTTP; and that each change reaches the next poll, run against a mock e-GP feed), `check:poll-control`, `check:admin-ingestion`, `check:html-tor`, `check:price`, `check:facts`, `check:facts-db`, `check:facts-ingestion`, `check:tor-files` and `check:deptid-suggest`, all against local mock e-GP and `data.go.th` servers. `check:ingestion` runs the whole polling flow end to end against the same mocks: Poll Now for one and all sites, the shared lock (including a worker killed mid-poll), the schedule and its 2-hour minimum, skipping disabled sites, upserts without duplicates, enrichment that never creates a work, failure isolation with retries, the whole-run time limit, and run history.
 
 ### 4.3 Interest Tags & Notifications
 
@@ -501,8 +501,8 @@ This section defines the specific timing and throughput constraints the system m
   - *Current:* Unchanged items are counted as skipped and not rewritten; reading of HTML announcement pages is capped per poll (FR-2.3a).
 
 - **Poll Timeout** *(Partial)*: If a poll for a given site exceeds a configured duration, the system shall time out that run, log it as failed, and alert the Admin (`Poll Timeout`) rather than hang indefinitely.
-  - *Current:* Every request is time-limited: the RSS feed and `data.go.th` requests (`INGESTION_REQUEST_TIMEOUT_MS`, 30 s by default), TOR files (120 s) and HTML pages (30 s). A poll abandoned by a crashed worker is closed after 2 minutes without a heartbeat (FR-2.9).
-  - *Next:* A configured maximum duration for a whole run, after which the run is logged as failed and the Admin alerted (FR-2.7).
+  - *Current:* Every request is time-limited: the RSS feed and `data.go.th` requests (`INGESTION_REQUEST_TIMEOUT_MS`, 30 s by default), TOR files (120 s) and HTML pages (30 s). A whole poll is stopped once it runs longer than `POLL_JOB_MAX_DURATION_MINUTES` (120 minutes by default): its run is closed as failed with a "Timed out" entry in its log, what it stored before the limit is kept, and Poll Now is unlocked. The worker's housekeeping also closes a job that keeps sending heartbeats past the limit, and a poll abandoned by a crashed worker is closed after 2 minutes without a heartbeat (FR-2.9).
+  - *Next:* Alert the Admin when a run times out (FR-2.7); today a timed-out run shows only in run history and in the dashboard's count of failed runs.
 
 ### 5.2 Safety Requirements
 
@@ -594,7 +594,7 @@ This section details the quality characteristics important for the long-term mai
 This section lists the operating principles and constraints that dictate specific system behaviors.
 
 - **Launch Scope** *(Partial)*: A fixed set of 7 government sites (BMA, Department of Highways, PEA, EGAT, Office of the Permanent Secretary of MOPH, depa, DGA) shall be supported at launch; the list is Super Admin-managed data, not hardcoded, so it can grow later.
-  - *Current:* Three of the seven are configured with live-verified department codes — Office of the Permanent Secretary of MOPH (`2102`), Department of Highways (`0806`) and depa (`1106`) — plus the Department of Health (`2109`) at the customer's request. PEA and EGAT have no single agency-wide code (they publish per branch), DGA's code must be read from a real DGA purchase order, and BMA's code is not yet configured.
+  - *Current:* Three of the seven are configured with live-verified department codes — Office of the Permanent Secretary of MOPH (`2102`), Department of Highways (`0806`) and depa (`1106`) — plus the Department of Health (`2109`) at the customer's request. PEA and EGAT have no single agency-wide code (they publish per branch), DGA's code must be read from a real DGA purchase order, and BMA's code is not yet configured. The development system also has the Office of the Permanent Secretary, Ministry of Energy (`1202`), added by a Super Admin through Source Configuration on 22/11/2026; it is outside the launch scope and not in the seed script.
   - *Next:* Obtain and verify the codes for BMA, PEA, EGAT and DGA (FR-2.11 helps with the search).
 
 - **Source Config Gate** *(Implemented)*: Only a Super Admin may add, remove, enable, disable, or repoint a government site; a regular Admin may view but not edit the site list.

@@ -55,9 +55,15 @@ export function HomeClient({ initialWorks }: HomeClientProps) {
                 <span className="relative inline-flex w-2 h-2 rounded-full bg-emerald-500" />
               </span>
               <span>
-                {lang === 'en'
-                  ? `Live — last synced ${latestRun?.startTime}`
-                  : `อัปเดตล่าสุด ${latestRun?.startTime}`}
+                {/* Run history is admin-only (GET /admin/ingestion/runs), so a visitor has no
+                    run to show: say how the data is kept fresh instead of printing "undefined". */}
+                {latestRun
+                  ? lang === 'en'
+                    ? `Live — last synced ${latestRun.startTime}`
+                    : `อัปเดตล่าสุด ${latestRun.startTime}`
+                  : lang === 'en'
+                    ? 'Live — updated automatically from e-GP'
+                    : 'อัปเดตอัตโนมัติจากระบบ e-GP'}
               </span>
             </div>
 

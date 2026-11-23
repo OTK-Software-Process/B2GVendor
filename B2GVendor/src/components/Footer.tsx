@@ -25,8 +25,8 @@ export function Footer() {
             </div>
             <p className="text-slate-500 leading-relaxed">
               {lang === 'en'
-                ? 'Procurement disclosure portal covering multiple Thai government sites. Data is polled from the official api.data.go.th open-data API and refreshed automatically.'
-                : 'ศูนย์เปิดเผยและติดตามข้อมูลการจัดซื้อจัดจ้างจากหน่วยงานภาครัฐหลายแห่ง เชื่อมโยงข้อมูลเปิดภาครัฐผ่าน api.data.go.th ดึงข้อมูลและวิเคราะห์หมวดหมู่แท็กอัตโนมัติ'}
+                ? 'Procurement disclosure portal covering multiple Thai government sites. Announcements are polled from the official e-GP RSS feed, enriched with open data from data.go.th, and tagged automatically.'
+                : 'ศูนย์เปิดเผยและติดตามข้อมูลการจัดซื้อจัดจ้างจากหน่วยงานภาครัฐหลายแห่ง ดึงประกาศจาก RSS ของระบบ e-GP เสริมด้วยข้อมูลเปิดภาครัฐจาก data.go.th และวิเคราะห์หมวดหมู่แท็กอัตโนมัติ'}
             </p>
           </div>
 
@@ -61,7 +61,7 @@ export function Footer() {
               <p className="text-slate-400">{latestRun.startTime} · {latestRun.fetchedCount} {lang === 'en' ? 'items' : 'รายการ'}</p>
             )}
             <p className="text-slate-400">
-              {lang === 'en' ? 'Auto-polled periodically from api.data.go.th, per government site' : 'ดึงข้อมูลอัตโนมัติตามรอบเวลา จาก api.data.go.th แยกตามหน่วยงานภาครัฐ'}
+              {lang === 'en' ? 'Auto-polled periodically from the e-GP RSS feed, per government site, and enriched from data.go.th' : 'ดึงข้อมูลอัตโนมัติตามรอบเวลาจาก RSS ของระบบ e-GP แยกตามหน่วยงานภาครัฐ และเสริมข้อมูลจาก data.go.th'}
             </p>
           </div>
 
