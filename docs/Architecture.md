@@ -263,7 +263,7 @@ flowchart LR
 
 | Path | Holds |
 | :--- | :--- |
-| `app/` | Routes: `search`, `works/[id]`, `agencies`, `login`, `register`, `verify-email`, `forgot-password`, `reset-password`, `change-password`, `account/*`, `unsubscribe` (each token page reads its token from the `#` fragment; `[token]` paths redirect old links), `csp-report`, and `admin/*` (dashboard, ingestion and run history, source-config, tags, works, accounts, users, audit-log) |
+| `app/` | Routes: `search`, `works/[id]`, `agencies/[agencyId]` (a site's works, opened from a work's agency name; the `agencies` directory page is no longer linked), `login`, `register`, `verify-email`, `forgot-password`, `reset-password`, `change-password`, `account/*`, `unsubscribe` (each token page reads its token from the `#` fragment; `[token]` paths redirect old links), `csp-report`, and `admin/*` (dashboard, ingestion and run history, source-config, tags, works, accounts, users, audit-log) |
 | `components/` | `Navbar`, `WorkCard`, `FilterBar`, `StatusBadge`, `TORDownloadList`, `FollowTagButton`, `Pagination`, loading / empty / retry states, and the admin pieces (`AdminSidebar`, `PollStatusBanner`, `ScheduleForm`, `AuditChanges`) |
 | `context/AppContext.tsx` | The signed-in account and role, the Thai / English switch, and the lists every screen needs (sites, tags, poll status). Drops to the signed-out state when any call reports a dead session |
 | `lib/api.ts` | The only wrapper around `fetch`: base URL from `NEXT_PUBLIC_API_URL`, cookies included, the response envelope unwrapped into a typed `ApiError` |
@@ -787,9 +787,9 @@ notes of the SRS requirement it names.
 | Area | Delivers | State |
 | :--- | :--- | :--- |
 | Accounts and access (FR-1.x) | Sign-up with email verification, one login for everyone, sign-in lockout, password reset and change, profile, Admin roles, vendor and admin account management, two-step sign-in (authenticator app and recovery codes, required for Admin and Super Admin, with an identity-checked reset) | ✅ |
-| Ingestion (FR-2.x) | e-GP polling, TOR download, schedule, run history, source configuration, deptId verify and suggestions, `data.go.th` enrichment, procurement facts, topic filter | ✅ — except active alerts for a failed run (FR-2.7) and a time limit on a whole poll run 🔨 |
-| Tags and notifications (FR-3.x) | Follow, pause, unfollow, in-app and email notifications, daily digest, email unsubscribe without login (FR-3.7), tag vocabulary | ✅ — agency tags are not assigned automatically (FR-3.2) 🔨 |
-| Search and browse (FR-4.x) | Thai-aware search, filters, sorts, status badges, site directory | 🔨 — extracted TOR text is not indexed; budget and date-range filters are in the API but not yet on the search page |
+| Ingestion (FR-2.x) | e-GP polling, TOR download, schedule, run history, source configuration, deptId verify and suggestions, `data.go.th` enrichment, procurement facts, topic filter | ✅ |
+| Tags and notifications (FR-3.x) | Follow, pause, unfollow, in-app and email notifications, daily digest, email unsubscribe without login (FR-3.7), tag vocabulary, automatic site/method/AI tags with agency tags curated by Tag Admins (FR-3.2) | ✅ |
+| Search (FR-4.x) | Thai-aware search over the title, the agency and the TOR summary; filters, sorts, status badges | ✅ |
 | Work detail and TOR (FR-5.x) | Detail page, status history, PDF download, hash dedupe | ✅ — served over HTTPS by the production overlay (`docker-compose.prod.yml`) |
 | Security (SRS §5.3) | CSRF, headers, validation, lockout, hashing, rate limits on sign-in, sign-up and reset | ✅ — two-step sign-in for staff, and the dependency audit + SBOM in CI, session idle timeout, rate limits on search and poll. In a deployment (`docker-compose.prod.yml`): TLS 1.2/1.3 and Let's Encrypt, MongoDB login and TLS, secrets in the secret store, non-root containers ✅ — Let's Encrypt issuance is shown only on a public server |
 | Verification (SRS §5.6) | `npm test` runs all 52 `check:*` suites against throwaway databases; CI on every pull request (tests, lint, build, dependency audit + SBOM); k6 and Lighthouse performance suite; a Playwright browser test; static analysis (Semgrep, CodeQL) in CI and an OWASP ZAP dynamic scan (`docs/security-reports/`) | ✅ — browser tests for every journey and browser, and accessibility checks ⬜ |
@@ -798,7 +798,6 @@ notes of the SRS requirement it names.
 
 | Decision | Waits on |
 | :--- | :--- |
-| AI confidence threshold for discarding a suggested tag | A product decision; today no threshold is applied and Admins correct tags afterwards (SRS §7.1) |
 | One site, or one site per branch, for agencies with no agency-wide `deptId` (PEA, EGAT) | The Product Owner (SRS §7.1, §5.5) |
 | Exact `data.go.th` resource per site | Onboarding each site one at a time; not every site has one (SRS §7.1) |
 | Hardware security keys and passkeys (WebAuthn), and whether vendors must also use a second factor | A product decision; staff already must use an authenticator app (SRS §7.1, FR-1.13) |

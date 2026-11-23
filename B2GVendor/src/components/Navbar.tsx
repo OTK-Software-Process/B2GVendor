@@ -18,7 +18,6 @@ import {
   Menu,
   X,
   Bookmark,
-  Building2,
   SlidersHorizontal,
   LogOut,
 } from 'lucide-react';
@@ -283,14 +282,6 @@ export function Navbar() {
             className="block px-3 py-2.5 text-base font-semibold text-slate-700 hover:bg-slate-50 hover:text-emerald-700 rounded-xl transition-colors"
           >
             {lang === 'en' ? 'Search Works' : 'ค้นหาโครงการ'}
-          </Link>
-          <Link
-            href="/agencies"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-2 px-3 py-2.5 text-base font-semibold text-slate-700 hover:bg-slate-50 hover:text-emerald-700 rounded-xl transition-colors"
-          >
-            <Building2 className="w-4 h-4" />
-            <span>{lang === 'en' ? 'Gov. Sites' : 'หน่วยงานภาครัฐ'}</span>
           </Link>
           {isAdminRole && (
           <Link

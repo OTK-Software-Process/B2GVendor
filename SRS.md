@@ -4,13 +4,13 @@ for
 
 **B2G Vendor**
 
-Version 0.5
+Version 0.6
 
 Prepared by Techaphatr Indhavivadhana
 
 OTK
 
-22/11/2026
+23/11/2026
 
 ---
 
@@ -45,13 +45,13 @@ OTK
    3.1 [Account & Access Management](#31-account--access-management)
    3.2 [Government Data Ingestion & Source Management](#32-government-data-ingestion--source-management)
    3.3 [Interest Tags & Notifications](#33-interest-tags--notifications)
-   3.4 [Search, Browse & Status Display](#34-search-browse--status-display)
+   3.4 [Search & Status Display](#34-search--status-display)
    3.5 [TOR Document Access](#35-tor-document-access)
 4. [System Features](#4-system-features)
    4.1 [Account & Access Management](#41-account--access-management)
    4.2 [Government Data Ingestion & Source Management](#42-government-data-ingestion--source-management)
    4.3 [Interest Tags & Notifications](#43-interest-tags--notifications)
-   4.4 [Search, Browse & Status Display](#44-search-browse--status-display)
+   4.4 [Search & Status Display](#44-search--status-display)
    4.5 [TOR Document Access](#45-tor-document-access)
 5. [Non-Functional Requirements](#5-non-functional-requirements)
    5.1 [Performance Requirements](#51-performance-requirements)
@@ -179,9 +179,8 @@ B2G Vendor provides five major functional groups, each expanded into full detail
   - Automatic, AI-assisted tagging of newly ingested work.
   - In-app and email notification when a followed tag matches new work.
 
-- **Search, Browse & Status Display** *(Section 4.4)*
+- **Search & Status Display** *(Section 4.4)*
   - Full-text and faceted search across every connected site.
-  - Browse by government site, drillable into department/agency.
   - Status badge sourced only from ingested data — never manually edited.
 
 - **TOR Document Access** *(Section 4.5)*
@@ -282,7 +281,7 @@ The requirements in this SRS rely on the following assumptions:
 
 **US-2.5:** As a Super Admin, I want to enable or disable a specific government site, so that I can pause a source that is misbehaving without affecting the others.
 
-**US-2.6:** As an Admin, I want a failed poll to retry and alert me, so that an outage at one government site doesn't silently break the rest of the portal.
+**US-2.6:** As an Admin, I want a failed poll to retry and its failure to show in run history, so that an outage at one government site doesn't silently break the rest of the portal.
 
 ### 3.3 Interest Tags & Notifications
 
@@ -296,17 +295,15 @@ The requirements in this SRS rely on the following assumptions:
 
 **US-3.5:** As an Admin, I want to create and retire tags, so that the vocabulary stays clean without duplicate or near-duplicate entries.
 
-### 3.4 Search, Browse & Status Display
+### 3.4 Search & Status Display
 
-**US-4.1:** As a Visitor, I want fast, typo-tolerant search across titles, metadata, and TOR content, so that I can find work even by terms inside the TOR.
+**US-4.1:** As a Visitor, I want fast, typo-tolerant search across titles, agencies and a summary of each TOR, so that I can find work by what it is about.
 
-**US-4.2:** As a Visitor, I want to filter results by status, government site, agency, method, budget, and date, so that I can narrow results precisely.
+**US-4.2:** As a Visitor, I want to filter results by status, government site, agency, method, budget and fiscal year, so that I can narrow results precisely.
 
 **US-4.3:** As a Visitor, I want to see each work's status directly in the results list, so that I can tell open vs. closed/cancelled without opening each one.
 
-**US-4.4:** As a Visitor, I want to browse by government site and then by department, so that I can follow a specific organization's activity.
-
-**US-4.5:** As a Visitor, I want clear loading, empty, and error states, so that the site never looks blank or broken.
+**US-4.4:** As a Visitor, I want clear loading, empty, and error states, so that the site never looks blank or broken.
 
 ### 3.5 TOR Document Access
 
@@ -320,7 +317,7 @@ The requirements in this SRS rely on the following assumptions:
 
 This section organizes the specific functional requirements into logical features. Each feature includes a description, the specific system behaviors (`The system shall...`), and a traceability mapping to the corresponding User Story (US).
 
-Every requirement carries its implementation status as of 22/11/2026 (see Section 1.2). *Current* notes describe how the shipped system actually behaves where it adds detail to the requirement; *Next* notes describe the agreed follow-up work for anything not yet complete. How each feature is verified is summarized at the end of each feature and planned in Section 5.6.
+Every requirement carries its implementation status as of 23/11/2026 (see Section 1.2). *Current* notes describe how the shipped system actually behaves where it adds detail to the requirement; *Next* notes describe the agreed follow-up work for anything not yet complete. How each feature is verified is summarized at the end of each feature and planned in Section 5.6.
 
 ### 4.1 Account & Access Management
 
@@ -371,9 +368,6 @@ Every requirement carries its implementation status as of 22/11/2026 (see Sectio
   - **FR-2.5** *(Implemented)*: The system shall flag brand-new works and changed fields (especially status) and emit events consumed by the notification and search features.
     - *Current:* Every announcement is recorded once in the work's status history, in order of publication, and tags newly added to a work trigger the notification matching of FR-3.3. A work's status is that of its latest announcement by publish date, never of the one read last: an older announcement that a feed still lists (or that turns up late, or after another type's feed has stopped listing the work) is filed in its place in time and cannot change the status, and re-reading a feed adds nothing. A newer announcement of the same type (a second amendment, a new invitation after a cancellation) is a new event. `npm run backfill:status-history` (`-- --dry-run` to only report) repairs works written by the older poll.
   - **FR-2.6** *(Implemented)*: The system shall record, per government site and per source, a run's start/end time, counts (fetched / new / updated / skipped / failed), and errors, viewable and filterable in the admin panel.
-  - **FR-2.7** *(Partial)*: The system shall retry a failed poll with backoff and alert the Admin; a failure at one government site or one source shall not corrupt already-ingested data or block polling of the others.
-    - *Current:* Requests to the e-GP RSS feed and `data.go.th` are retried twice with exponential backoff (0.5 s, then 1 s), and a failure is isolated to its site and source. Failed runs are visible in run history and counted (last 24 hours) on the admin dashboard.
-    - *Next:* Actively alert Admins about a failed run (in-app and/or email) instead of relying on them to open the dashboard.
   - **FR-2.8** *(Implemented)*: The system shall restrict adding, removing, enabling, disabling, or repointing a government site to Super Admin only; Admins may view but not edit the site list.
     - *Current:* Adding a site, editing any of its settings (name, short code, `deptId`, announcement types, request rate, own poll interval, the `data.go.th` settings), enabling or disabling it, the live `deptId` check and the `deptId` suggestions are Super Admin only. The server answers 401 to a visitor and 403 to a vendor or any kind of Admin, decides it from the account stored in the database on every request (so a demoted, suspended or deleted account is refused on its next request), and does so before it looks at the request body. Every Admin can still view the list. There is no delete: disabling is how a source is taken out of use.
     - *Current:* Invalid input is refused before anything is saved (400, with a message for each field at fault; nothing is changed, not even a valid field sent beside a bad one). The `deptId` must be digits only (1 to 10, such as `2102` or `4520101`); the short code at most 20 letters, digits, dot, dash or underscore; the name and English name at most 200 characters without control characters or line breaks; at least one announcement type, each listed once; a request rate of 1 to 600 per minute; an own poll interval of 2 hours to 30 days; the `data.go.th` identifiers letters, digits, dot, dash or underscore. An edit must change at least one field, and `null` clears the own poll interval or a `data.go.th` setting. A `deptId`, short code or name that another site already uses is refused with 409 naming the field and the site that has it (a site's tag is named after it, so two sites cannot share a name). A malformed site id is 400.
@@ -392,7 +386,7 @@ Every requirement carries its implementation status as of 22/11/2026 (see Sectio
   - US-2.3 (Run History) → FR-2.6
   - US-2.4 (Add Site) → FR-2.8, FR-2.11
   - US-2.5 (Enable/Disable Site) → FR-2.8
-  - US-2.6 (Retry & Alert) → FR-2.7, FR-2.9
+  - US-2.6 (Retry & Run History) → FR-2.6, FR-2.9; retries and failure isolation per Section 5.2
   - US-4.2 (Filters) and US-5.1 (View Detail) → FR-2.12 (the facts these filters and the detail page rely on)
   - FR-2.3, FR-2.3a, FR-2.4, FR-2.5, FR-2.10 → the *Poll Government Site* use case (Section 6.2)
   - FR-2.13 → customer scope requirement (see Section 5.5, Topic Scope Rule)
@@ -406,9 +400,8 @@ Every requirement carries its implementation status as of 22/11/2026 (see Sectio
 - **Functional Requirements:**
   - **FR-3.1** *(Implemented)*: The system shall let a user follow tags from a controlled taxonomy grouped by facet (site, agency, method, category, keyword), addable/removable at any time.
     - *Current:* There is no limit on how many tags a user follows. Following a tag the user already follows changes nothing (the website's button turns that case into an unfollow, as in Use Case 6.2.5), and unfollowing a tag that is not followed is equally harmless, so a double click, a retry or two open tabs never leave a duplicate or an error. A retired tag cannot be followed (404); a follow that was already in place when the tag was retired is kept (dormant, and live again if the tag is reactivated), is listed as retired, and can still be paused or removed. An id that is no tag is 404 and a malformed id is 400, on every follow endpoint. A user sees and changes only their own follows. The website forgets the follows and notifications it was showing as soon as the user signs out, their session ends or another account signs in.
-  - **FR-3.2** *(Partial)*: The system shall automatically assign each ingested work 1..N tags, derived from its government site and agency/method (structured fields) plus AI-based classification of its Thai-language title and TOR text for category/keyword tags, optionally admin-curated afterward.
-    - *Current:* The government-site tag is assigned automatically and the method tag deterministically (FR-2.12). Category and keyword tags are chosen by an AI model (OpenRouter by default, Vertex AI as an alternative) from the controlled vocabulary; the model may also propose at most one new tag per work, which is created for later admin review. Admins can add or remove any tag on a work, and a tag an Admin removed stays removed on later polls.
-    - *Next:* Assign agency tags automatically (today an Admin must create and apply them by hand), and define the AI confidence threshold (Section 7.1).
+  - **FR-3.2** *(Implemented)*: The system shall automatically assign each ingested work 1..N tags: its government-site and procurement-method tags from structured fields, plus category and keyword tags from an AI-based classification of its Thai-language title and TOR text. Agency tags, and any correction, are curated by Tag Admins.
+    - *Current:* The government-site tag is assigned automatically and the method tag deterministically (FR-2.12). Category and keyword tags are chosen by an AI model (OpenRouter by default, Vertex AI as an alternative) from the controlled vocabulary; the model may also propose at most one new tag per work, which is created for later admin review. No confidence threshold is applied (Section 7.1). Tag Admins add agency tags and can add or remove any tag on a work; a tag an Admin removed stays removed on later polls.
   - **FR-3.3** *(Implemented)*: The system shall, on every "new work" event, compute the intersection of the work's tags and each user's followed tags and queue a notification for every matched user. Paused follows shall not match.
   - **FR-3.4** *(Implemented)*: The system shall allow an Admin to create and retire tags and reassign a work's tags; duplicate/near-duplicate tags are prevented at creation and resolved by retiring the redundant one, not by merging.
     - *Current:* Each tag can carry aliases (synonyms). The server refuses a tag whose name or alias matches an existing one (`DUPLICATE_TAG`, pointing to the retired tag to reactivate where there is one) and refuses a near-duplicate unless the Admin confirms it (`NEAR_DUPLICATE_TAG`). A retired tag can be reactivated.
@@ -429,31 +422,26 @@ Every requirement carries its implementation status as of 22/11/2026 (see Sectio
 
 - **Verification:** Covered today by `check:follow-tags` (follow, unfollow, pause and resume; who may call it and whose follows a caller can see; what a follow, a paused follow and an unfollow do to the notifications and emails a poll produces), `check:admin-tags`, `check:admin-works` and `check:search-tags`; notification matching is also exercised inside `check:facts-ingestion`. `check:notifications` covers the notification center (mark one and mark all read), the daily digest (sent once, not resent) and unsubscribing from an email's link without signing in; the Playwright test `B2GVendor/tests/e2e/unsubscribe.spec.ts` covers the Unsubscribe page in a browser.
 
-### 4.4 Search, Browse & Status Display
+### 4.4 Search & Status Display
 
 **Description:** Provides fast, typo-tolerant, faceted search across every connected government site, and shows each work's status consistently in results and detail — always sourced from ingestion, never edited by hand.
 
 - **Functional Requirements:**
-  - **FR-4.1** *(Partial)*: The system shall provide full-text search across title, agency, metadata, and extracted TOR document text.
-    - *Current:* A search is one or more words separated by spaces (at most 8 words and 200 characters), and every word must match the work's title, its description (a summary written from the TOR during ingestion) or its agency: the government site's name, English name or short code, or the name of an agency tag.
-    - *Next:* Index the full extracted TOR text.
-  - **FR-4.2** *(Partial)*: The system shall provide faceted filters for status, government site, agency, method, budget range, and date range, reusing the same tag taxonomy as the Interest Tags feature.
-    - *Current:* Filters exist for status, government site, tags (agency, method, category and keyword — tags in the same facet are combined with OR, different facets with AND), minimum and maximum budget, publish-date range (whole Bangkok days, `YYYY-MM-DD`) and fiscal year. Results can be sorted by date, budget or submission deadline, and are paged at up to 50 per page; works that tie on the sort value keep a fixed order, so no work is repeated or skipped between pages. A malformed or unknown parameter is refused with `400`. The chosen filters are remembered in the browser and carried by every search link.
-    - *Next:* Offer the minimum budget and the publish-date range on the search page (the API already accepts them).
+  - **FR-4.1** *(Implemented)*: The system shall provide full-text search across a work's title, its description (a summary written from the TOR during ingestion) and its agency.
+    - *Current:* A search is one or more words separated by spaces (at most 8 words and 200 characters), and every word must match the title, the description or the agency: the government site's name, English name or short code, or the name of an agency tag.
+  - **FR-4.2** *(Implemented)*: The system shall provide faceted filters for status, government site, agency, method, category, keyword, maximum budget and fiscal year, reusing the same tag taxonomy as the Interest Tags feature, and sorting by date, budget or submission deadline.
+    - *Current:* Tags in the same facet are combined with OR, different facets with AND. Results are paged at up to 50 per page; works that tie on the sort value keep a fixed order, so no work is repeated or skipped between pages. A malformed or unknown parameter is refused with `400`. The chosen filters are remembered in the browser and carried by every search link. The API also accepts a minimum budget and a publish-date range (whole Bangkok days, `YYYY-MM-DD`).
   - **FR-4.3** *(Implemented)*: The system shall display a color-coded, text-labeled status badge on every result row and on the work detail page, reflecting the latest status derived from the e-GP RSS announcement type, with no manual override path. `data.go.th` enrichment records carry no status field and never affect this badge.
     - *Current:* Status values are `PLANNED` (`P0`, `15`), `DRAFT_TOR` (`B0`), `BIDDING` (`D0`), `CANCELLED` (`D1`, `W1`), `AMENDED` (`D2`, `W2`) and `AWARDED` (`W0`), each labelled in Thai and English. The database refuses any other status or announcement type, and the only route that writes to a work is the tag editor (`PUT /admin/works/:id/tags`), which refuses a status.
-  - **FR-4.4** *(Partial)*: The system shall provide a government site directory, drillable into department/agency, linking to each site's ingested works.
-    - *Current:* The directory lists every government site and its works; drilling into an agency lists the works carrying that agency tag, so it only shows agencies an Admin has tagged (FR-3.2).
-  - **FR-4.5** *(Implemented)*: The system shall show a consistent loading skeleton, empty state, and retryable error state whenever results cannot be shown immediately.
-  - **FR-4.6** *(Implemented)*: The system shall use Thai-aware tokenization and typo tolerance so that search works despite Thai having no word spacing.
+  - **FR-4.4** *(Implemented)*: The system shall show a consistent loading skeleton, empty state, and retryable error state whenever results cannot be shown immediately.
+  - **FR-4.5** *(Implemented)*: The system shall use Thai-aware tokenization and typo tolerance so that search works despite Thai having no word spacing.
     - *Current:* Searchable text is stored in a normalized Thai form, matched with a typo-tolerant pattern; existing works are prepared once with `npm run backfill:search-text`. A very long query (more than about 40 Thai characters) is matched exactly, without typo tolerance, so that it can never exceed the database's pattern size limit.
 
 - **Traceability:**
-  - US-4.1 (Search) → FR-4.1, FR-4.6
+  - US-4.1 (Search) → FR-4.1, FR-4.5
   - US-4.2 (Filters) → FR-4.2
   - US-4.3 (Status in Results) → FR-4.3
-  - US-4.4 (Browse by Site) → FR-4.4
-  - US-4.5 (Loading/Empty/Error) → FR-4.5
+  - US-4.4 (Loading/Empty/Error) → FR-4.4
 
 - **Verification:** Covered today by `check:search-filter` (keyword search, every filter alone and combined, sorting, paging limits, invalid parameters and injection attempts), `check:thai-search`, `check:search-tags` and `check:facts-db`.
 
@@ -481,14 +469,14 @@ Every requirement carries its implementation status as of 22/11/2026 (see Sectio
 
 ## 5. Non-Functional Requirements
 
-Each requirement below carries its status as of 22/11/2026 (Section 1.2). Targets that have not been measured yet are marked *Planned* even where the design is intended to meet them; measuring them is part of Section 5.6.
+Each requirement below carries its status as of 23/11/2026 (Section 1.2). Targets that have not been measured yet are marked *Planned* even where the design is intended to meet them; measuring them is part of Section 5.6.
 
 ### 5.1 Performance Requirements
 
 This section defines the specific timing and throughput constraints the system must meet to ensure a smooth user experience.
 
 - **Page Load Speed** *(Measured 2026-11-16 — met in production-like conditions)*: The web application shall render core public pages interactive within 2.5 seconds on mid-range mobile / 4G.
-  - *Current:* The public pages render their data on the server (home, search, agencies, work detail). Lighthouse mobile defaults (mid-range phone, 4G), median of 3: 2.11 s on every page over HTTPS/HTTP/2 as in production; 2.42–2.46 s with the throttling really applied over the local HTTP/1.1 server; 2.50–2.72 s in Lighthouse's strictest estimate (simulated, HTTP/1.1). Before: 3.3–3.6 s (and ~7.8 s before an 889 KB favicon was replaced). See `Backend/perf/README.md` (`npm run perf:lighthouse`).
+  - *Current:* The public pages render their data on the server (home, search, work detail). Lighthouse mobile defaults (mid-range phone, 4G), median of 3: 2.11 s on every page over HTTPS/HTTP/2 as in production; 2.42–2.46 s with the throttling really applied over the local HTTP/1.1 server; 2.50–2.72 s in Lighthouse's strictest estimate (simulated, HTTP/1.1). Before: 3.3–3.6 s (and ~7.8 s before an 889 KB favicon was replaced). See `Backend/perf/README.md` (`npm run perf:lighthouse`).
 
 - **Search Latency** *(Measured 2026-11-16 — met)*: Faceted search results (with status and facets) shall return within 1.5 seconds at p95 for typical queries.
   - *Current:* k6, 20,000 works, the search page's typical query mix at 5 searches/s: p95 582 ms (`npm run perf -- search`). The typo-tolerant pattern was restructured (same matches, ~10× faster per scan). Measured again on 20/11/2026 after the security changes (rate limits, logging, the egress proxy): p95 734 ms, still within the target.
@@ -500,9 +488,8 @@ This section defines the specific timing and throughput constraints the system m
 - **Ingestion Throughput** *(Implemented)*: The system shall support incremental polling (only new/changed items since the last run where possible) to keep each run fast and light.
   - *Current:* Unchanged items are counted as skipped and not rewritten; reading of HTML announcement pages is capped per poll (FR-2.3a).
 
-- **Poll Timeout** *(Partial)*: If a poll for a given site exceeds a configured duration, the system shall time out that run, log it as failed, and alert the Admin (`Poll Timeout`) rather than hang indefinitely.
+- **Poll Timeout** *(Implemented)*: If a poll for a given site exceeds a configured duration, the system shall time out that run and log it as failed (`Poll Timeout`) rather than hang indefinitely.
   - *Current:* Every request is time-limited: the RSS feed and `data.go.th` requests (`INGESTION_REQUEST_TIMEOUT_MS`, 30 s by default), TOR files (120 s) and HTML pages (30 s). A whole poll is stopped once it runs longer than `POLL_JOB_MAX_DURATION_MINUTES` (120 minutes by default): its run is closed as failed with a "Timed out" entry in its log, what it stored before the limit is kept, and Poll Now is unlocked. The worker's housekeeping also closes a job that keeps sending heartbeats past the limit, and a poll abandoned by a crashed worker is closed after 2 minutes without a heartbeat (FR-2.9).
-  - *Next:* Alert the Admin when a run times out (FR-2.7); today a timed-out run shows only in run history and in the dashboard's count of failed runs.
 
 ### 5.2 Safety Requirements
 
@@ -513,7 +500,8 @@ This section outlines safeguards to prevent data loss or system failure scenario
 
 - **Failure Isolation** *(Implemented)*: A poll failure isolated to one government site shall not corrupt already-ingested data or block polling of the others.
 
-- **Retry on Transient Failure** *(Implemented)*: If a poll fails due to a transient error, the system shall retry with backoff before reporting a final failure to the Admin (two retries, exponential backoff; see FR-2.7).
+- **Retry on Transient Failure** *(Implemented)*: If a poll fails due to a transient error, the system shall retry with backoff before recording a final failure in run history.
+  - *Current:* Requests to the e-GP RSS feed and `data.go.th` are retried twice with exponential backoff (0.5 s, then 1 s); failed runs are visible in run history and counted (last 24 hours) on the admin dashboard.
 
 - **Notification Deduplication** *(Implemented)*: Re-processing an ingestion event shall never result in a duplicate notification to the same user for the same work (enforced by a unique account–work constraint in the database).
 
@@ -587,7 +575,7 @@ This section details the quality characteristics important for the long-term mai
 - **Portability (Browser Support)** *(Planned — not yet verified)*: The application shall function correctly on all modern browsers, specifically Chrome, Firefox, Safari, and Edge.
 
 - **Discoverability (SEO)** *(Implemented)*: Public search and detail pages shall be server-rendered or pre-rendered so content and status are indexable.
-  - *Current:* The home, search, agencies and work-detail pages fetch their data on the server, so works and their status badges are in the HTML the server sends; the search page then takes over in the browser for later searches. No sitemap or structured data is published yet.
+  - *Current:* The home, search and work-detail pages fetch their data on the server, so works and their status badges are in the HTML the server sends; the search page then takes over in the browser for later searches. No sitemap or structured data is published yet.
 
 ### 5.5 Business Rules
 
@@ -718,10 +706,10 @@ relationship between two use cases.
 | Field | Description |
 |---|---|
 | Preconditions | None — available to unauthenticated visitors. |
-| Basic Flow | 1. Visitor enters a keyword and/or selects filters (status, government site, agency, method, budget, date).<br>2. System queries the search index and returns matching works with a status badge on each row.<br>3. Visitor adjusts sort order or paginates results. |
+| Basic Flow | 1. Visitor enters a keyword and/or selects filters (status, government site, agency, method, category, budget, fiscal year).<br>2. System queries the search index and returns matching works with a status badge on each row.<br>3. Visitor adjusts sort order or paginates results. |
 | Alternative Flow | No Results: display the empty state with a "clear filters" action.<br>Search Error: display a retryable error state. |
 | Post-conditions | Visitor sees a filtered, sorted list of matching works. |
-| Traceability | US-4.1, US-4.2, US-4.5 → FR-4.1, FR-4.2, FR-4.5, FR-4.6 |
+| Traceability | US-4.1, US-4.2, US-4.4 → FR-4.1, FR-4.2, FR-4.4, FR-4.5 |
 
 **View Work Detail & Status History**
 - **Actor:** Visitor
@@ -729,7 +717,7 @@ relationship between two use cases.
 
 | Field | Description |
 |---|---|
-| Preconditions | Visitor has selected a work from search or a browse listing. |
+| Preconditions | Visitor has selected a work from the search results or the home page's latest works. |
 | Basic Flow | 1. System displays full metadata: title, agency, method, budget, dates, current status.<br>2. System displays a chronological status-change history.<br>3. System displays the applied tags, each followable in one click. |
 | Alternative Flow | Work Not Found: display "This work is no longer available." |
 | Post-conditions | Visitor has full context on the work, including its current and past status. |
@@ -779,9 +767,9 @@ relationship between two use cases.
 |---|---|
 | Preconditions | 1. Admin is logged in.<br>2. At least one government site is enabled in source configuration. |
 | Basic Flow | 1. Admin triggers **Poll Now** for one or all enabled sites, or a scheduled interval elapses.<br>2. System calls the e-GP RSS feed for each targeted site's `deptId`, across its enabled announcement types — this is the live source that discovers new/updated TOR.<br>3. System classifies each item's link (direct document vs. HTML reference) and stores or references accordingly.<br>4. System separately (on its own schedule) calls `data.go.th` for that site's contract dataset, where one exists, and attaches budget/winner facts to already-ingested works — this step never creates a new work.<br>5. System normalizes and upserts records by a stable project-identifier key.<br>6. System flags new/changed works and emits events for notifications and search indexing.<br>7. System records the run's counts (fetched/new/updated/skipped/failed), per source, in run history. |
-| Alternative Flow | Site Failure: isolate the failure to that site and source, retry with backoff, and alert the Admin without affecting other sites or the other source.<br>Concurrent Poll: if a poll for the same site and source is already running, the new request is queued rather than run destructively in parallel. |
+| Alternative Flow | Site Failure: isolate the failure to that site and source, retry with backoff, and record the failed run in run history without affecting other sites or the other source.<br>Concurrent Poll: if a poll for the same site and source is already running, the new request is queued rather than run destructively in parallel. |
 | Post-conditions | Newly ingested or updated works are available in search and eligible for notifications. |
-| Traceability | US-2.1, US-2.2, US-2.3, US-2.6 → FR-2.1, FR-2.2, FR-2.3, FR-2.3a, FR-2.5, FR-2.6, FR-2.7, FR-2.9, FR-2.10 |
+| Traceability | US-2.1, US-2.2, US-2.3, US-2.6 → FR-2.1, FR-2.2, FR-2.3, FR-2.3a, FR-2.5, FR-2.6, FR-2.9, FR-2.10 |
 
 **Manage Source Configuration**
 - **Actor:** Super Admin
@@ -837,6 +825,7 @@ The following items are currently ambiguous or require further definition from t
 
 - **AI Tagging Confidence Threshold:** The exact confidence threshold below which an AI-suggested tag should be discarded rather than applied is undefined and needs a product decision.
   - *Update (04/11/2026):* Still open. Today no threshold is applied: the AI picks tags from the controlled vocabulary and may propose one new tag per work, and Admins correct tags afterwards (FR-3.2).
+  - *Update (23/11/2026):* Resolved by the customer's latest change: no threshold is applied, and Tag Admins correct tags afterwards (FR-3.2).
 
 - **Multi-Factor Authentication for Staff:** Whether Admin and Super Admin accounts must use a second factor is not yet decided; it is not part of the current security requirements (Section 5.3).
   - *Update (21/11/2026):* Resolved. Admin and Super Admin accounts must use a second factor (FR-1.13, Section 5.3). Still open: hardware security keys and passkeys (WebAuthn), and whether vendors should be required to use it too.

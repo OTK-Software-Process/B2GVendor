@@ -49,7 +49,7 @@ The **poll is the heartbeat**: it drives status updates, "new work" notification
 - **US-N1.2** — As an admin, I want to **set a recurring poll interval** (default every 24 hours; never more often than every 2 hours), so that data stays current without manual work.
 - **US-N1.3** — As an admin, I want to **see the result of each poll run, broken down by government site** (new items, updated items, errors, duration), so that I can trust the data and catch failures at any one source.
 - **US-N1.4** — As an admin, I want to **manage which government sites are polled** (add a new site, enable/disable one, adjust its scope — categories / date range), so that I control what's ingested and the list can grow as new organizations come online.
-- **US-N1.5** — As an admin, I want a **failed poll to retry and alert me**, so that an outage or change at any one government site doesn't silently break the rest of the portal.
+- **US-N1.5** — As an admin, I want a **failed poll to retry and show in run history**, so that an outage or change at any one government site doesn't silently break the rest of the portal.
 
 ### Functional Specs
 - **FR-N1.1** **Manual poll:** an admin action immediately runs an ingestion job — against one site or all enabled sites — and reports results.
@@ -61,7 +61,7 @@ The **poll is the heartbeat**: it drives status updates, "new work" notification
 - **FR-N1.5** **Change detection:** the pipeline flags (a) brand-new works and (b) changed fields (esp. **status**), for any connected site. New/changed items emit events consumed by notifications (N3) and search (N4).
 - **FR-N1.6** **TOR file handling:** direct-PDF links from the RSS feed (FR-N1.3) are downloaded, deduplicated (hash), stored, and linked to the work; existing files aren't re-downloaded unnecessarily. HTML-detail-page links are stored as a reference URL (nothing from the page is stored), **but the page itself is read for its price**: the system requests only the exact URL the feed gives for the item — no link on it is followed and no listing or search page is ever touched — only on e-GP hosts, paced by the site's configured request rate, and extracts its text to determine the price (for a winner announcement, announce type W0/W2, that is the **winning bid**, shown to users as "winning bid", never as the project budget; an existing budget is never overwritten by it). e-GP's "file not found" page is not treated as a document; a page that cannot be read is retried a few times, spaced apart, then given up on. This is a deliberate exception to the no-scraping principle, made because that page is the only place the winning price is published, and it can be switched off by configuration (`EGP_HTML_TOR_ENABLED=false`), which restores reference-only behaviour.
 - **FR-N1.7** **Run history/log:** each poll records, per government site, start/end time, counts (fetched / new / updated / skipped / failed), and errors. Viewable in the admin panel, filterable by site.
-- **FR-N1.8** **Resilience:** retries with backoff on transient failures; a run failure is logged and alerted; a failure isolated to one government site doesn't corrupt already-ingested data or block polling of the others.
+- **FR-N1.8** **Resilience:** retries with backoff on transient failures; a run failure is logged in run history and counted on the admin dashboard; a failure isolated to one government site doesn't corrupt already-ingested data or block polling of the others.
 - **FR-N1.9** **Source config:** **Super Admin** manages the list of government sites to poll — each entry has a name, its e-GP department code (`deptId`) for the RSS feed, optionally its `data.go.th` organization identifier for enrichment, scope filters (which announce types to poll), an enabled/disabled toggle, and a request-rate limit. New sites can be added without code changes; regular Admins can see which sites exist but can't add, remove, or repoint one. Running and scheduling polls (FR-N1.1, FR-N1.2) belongs to the **Poll Admin** and **Poll and Tag Admin** roles (and Super Admin); a **Tag Admin** does not see or reach the polling pages — see the Admin role split in the SRS. Concurrency is a fixed internal safety limit, not exposed as a setting to anyone.
 - **FR-N1.10** **Concurrency guard:** a manual poll and a scheduled poll for the same site cannot run destructively at the same time (locking / queueing). Polls run in the background worker; while one is queued or running, "Poll Now" is locked for **every** admin account and stays locked across a page refresh (the state lives on the server). A worker that dies mid-poll cannot hold the lock indefinitely (heartbeat + timeout recovery).
 - **FR-N1.11** **Link resolution:** each RSS item's link is classified as a direct-PDF or an HTML-detail-page reference before storage, so downstream features (TOR download, admin review) know which works have an immediately-available document versus one that still needs a manual/future resolution step.
@@ -70,7 +70,7 @@ The **poll is the heartbeat**: it drives status updates, "new work" notification
 - **NFR-N1.1 (API etiquette / compliance)** Respect rate limits and terms of use for **both** sources — the e-GP RSS feed (no key required, but still throttled per site) and `data.go.th` (works without a key in testing, but an API key should still be registered and used per its terms). Access only public disclosure data from either.
 - **NFR-N1.2 (Robustness to source changes)** Each government site's response mapping is isolated in its own adapter **per source** (RSS's XML/Windows-874-encoded feed vs. `data.go.th`'s JSON CKAN API are structurally different and must not share a parser); on a mapping failure, skip + log the item rather than crash the whole run.
 - **NFR-N1.3 (Idempotency)** Re-running a poll over the same source state produces no duplicates and no duplicate notifications, for either source.
-- **NFR-N1.4 (Observability)** Metrics + alerting on run success/failure, item counts, and latency, tagged by source; admin notified on repeated failures.
+- **NFR-N1.4 (Observability)** Run history and dashboard counts of run success/failure, item counts and duration, tagged by source.
 - **NFR-N1.5 (Performance)** Incremental polling (only new/changed since last run where possible) to keep runs fast and light.
 - **NFR-N1.6 (Data integrity)** Ingestion is transactional per item; a crashed run resumes cleanly without half-written records.
 - **NFR-N1.7 (Correct encoding)** The e-GP RSS feed is Windows-874 (Thai codepage) encoded despite superficially looking like standard XML; the client must decode it explicitly as Windows-874, not assume UTF-8, or every Thai character in the feed is corrupted.
@@ -121,7 +121,7 @@ Entities: `User`, `Tag(tag_group)`, `Work`, join tables `user_tag`, `work_tag`, 
 
 ### Functional Specs
 - **FR-N3.1** Users follow interests by **selecting tags** from the controlled taxonomy (grouped by facet). A user may hold **many tags** (`user_tag`); tags addable/removable anytime.
-- **FR-N3.2** **AI-assisted auto-tagging:** during ingestion, each work is **assigned 1..N tags** (`work_tag`) — system-derived from its **government site** and agency/method (structured fields), plus **AI-based classification/keyword extraction over the Thai-language title and TOR text** for category and keyword tags, optionally admin-curated/overridden afterward.
+- **FR-N3.2** **AI-assisted auto-tagging:** during ingestion, each work is **assigned 1..N tags** (`work_tag`) — system-derived from its **government site** and method (structured fields), plus **AI-based classification/keyword extraction over the Thai-language title and TOR text** for category and keyword tags; agency tags are curated by Tag Admins, who can also correct any tag afterward.
 - **FR-N3.3** On the ingestion pipeline's **"new work" event** (from N1), the system computes `tags(W) ∩ tags_followed(U)` and queues notifications for matched users. *(Optionally also on meaningful status changes.)*
 - **FR-N3.4** **Tag admin:** create/retire tags and reassign a work's tags. *(No tag-merge tool — duplicate/near-duplicate tags are prevented at creation time and handled by retiring the redundant one, not by merging two tags into one.)*
 - **FR-N3.5** Channels: in-app notification center (required) + email (optional); extensible to LINE/SMS.
@@ -138,7 +138,7 @@ Entities: `User`, `Tag(tag_group)`, `Work`, join tables `user_tag`, `work_tag`, 
 - **NFR-N3.4 (Deliverability)** Authenticated email (SPF/DKIM/DMARC); bounce handling.
 - **NFR-N3.5 (Privacy)** Per-channel opt-in; PDPA-compliant storage of contact + preferences + followed tags.
 - **NFR-N3.6 (Idempotency)** Re-processing an ingestion event never double-sends.
-- **NFR-N3.7 (Tagging quality)** AI-assisted tagging (planned: Vertex AI) runs as a best-effort classification step, not a blocking dependency — a model failure or low-confidence result skips AI tags for that item (structured/site/agency tags still apply) rather than failing ingestion; admin-curated tags always take precedence over AI-suggested ones.
+- **NFR-N3.7 (Tagging quality)** AI-assisted tagging (planned: Vertex AI) runs as a best-effort classification step, not a blocking dependency — a model failure or low-confidence result skips AI tags for that item (the structured site and method tags still apply) rather than failing ingestion; admin-curated tags always take precedence over AI-suggested ones.
 
 ---
 
@@ -147,15 +147,15 @@ Entities: `User`, `Tag(tag_group)`, `Work`, join tables `user_tag`, `work_tag`, 
 > Improve search substantially and show each work's **status** (derived from ingested data) in results and detail — no manual status management.
 
 ### User Stories
-- **US-N4.1** — As a searcher, I want **fast, relevant search across titles, metadata, and TOR content**, so I can find work even by terms inside the TOR.
-- **US-N4.2** — As a searcher, I want **faceted filters and sorting** (status, government site, agency, method, budget, date), so I can narrow results precisely — including to just one government organization.
+- **US-N4.1** — As a searcher, I want **fast, relevant search across titles, agencies and a summary of each TOR**, so I can find work by what it is about.
+- **US-N4.2** — As a searcher, I want **faceted filters and sorting** (status, government site, agency, method, budget, fiscal year), so I can narrow results precisely — including to just one government organization.
 - **US-N4.3** — As a searcher, I want to **see each work's status in the results list**, so I can tell open vs. closed/cancelled without opening each one.
 - **US-N4.4** — As a searcher, I want **typo tolerance and correct Thai word matching**, so search works despite Thai having no word spacing.
 - **US-N4.5** — As a user, I want clear loading / empty / error states, so the site never looks blank or broken.
 
 ### Functional Specs
-- **FR-N4.1** Full-text search across **title, agency, metadata, and extracted TOR document text**.
-- **FR-N4.2** Faceted filters: **status**, **government site**, agency/department, method, budget range, date range — the site/agency/method/category facets **reuse the same tag taxonomy as N3** (one vocabulary powers both search facets and interest follows). Sort by date, budget, closing date. Active-filter chips + result count.
+- **FR-N4.1** Full-text search across the **title, the agency and a summary of the TOR** written during ingestion.
+- **FR-N4.2** Faceted filters: **status**, **government site**, agency/department, method, category, keyword, maximum budget, fiscal year — the site/agency/method/category facets **reuse the same tag taxonomy as N3** (one vocabulary powers both search facets and interest follows). Sort by date, budget, closing date. Active-filter chips + result count.
 - **FR-N4.2a** From a work or a search facet, a user can **"follow this tag"** in one click, linking search directly to the N3 interest model.
 - **FR-N4.3** **Status badge per result row**, color-coded + text-labeled (Thai), reflecting the latest **ingested** status. Same source of truth on search and detail — they never disagree.
 - **FR-N4.4** Status values are derived **from the e-GP RSS announce-type signal** (e.g. draft TOR → Draft TOR, invitation → Open for bidding, cancellation → Cancelled, winner → Awarded-Closed) — no manual editing, no announce action. `data.go.th` enrichment records carry no status field at all, so they never override a work's status, only its budget/winner facts.
@@ -190,15 +190,11 @@ Entities: `User`, `Tag(tag_group)`, `Work`, join tables `user_tag`, `work_tag`, 
 - **FR-E3.1** Working, HTTPS download links to ingested files.
 - **NFR-E3.1** Dead-link monitoring; files served securely.
 
-## E4. Browse by government site / agency
-- **US-E4.1** — As a visitor, I want to browse works by government site, then by department/agency within it, so I can follow a specific organization.
-- **FR-E4.1** Government site directory (BMA, Department of Highways, PEA, EGAT, สำนักงานปลัดกระทรวงสาธารณสุข, depa, DGA, …) linking to each site's ingested works, drillable further into department/agency where the site has one.
-
-## E5. Basic authentication *(pre-unification baseline — superseded by N2)*
-- **US-E5.1** — As a user, I want to register and log in, so I can set interests and get notifications.
-- **FR-E5.1** Registration + email verification, login/logout, password reset, sessions.
-- **FR-E5.2** (Legacy) Separate Personal vs. SME/SSME paths — *replaced by N2.*
-- **NFR-E5.1** Hashed credentials; secure sessions; brute-force protection.
+## E4. Basic authentication *(pre-unification baseline — superseded by N2)*
+- **US-E4.1** — As a user, I want to register and log in, so I can set interests and get notifications.
+- **FR-E4.1** Registration + email verification, login/logout, password reset, sessions.
+- **FR-E4.2** (Legacy) Separate Personal vs. SME/SSME paths — *replaced by N2.*
+- **NFR-E4.1** Hashed credentials; secure sessions; brute-force protection.
 
 ---
 
@@ -225,6 +221,7 @@ Entities: `User`, `Tag(tag_group)`, `Work`, join tables `user_tag`, `work_tag`, 
 - **Open risk — no `deptId` master list:** there is no published master list mapping every government agency to its e-GP `deptId`. *(Partly mitigated: the Add Government Site form now suggests `deptId`s while an admin types, from the Ministry of Finance department list on `data.go.th` (code converted to the e-GP form) plus the agencies the team verified. It covers central departments only, is a 2022 snapshot, and a suggestion is still confirmed with "Verify live" — local-government and state-enterprise codes remain manual.)* For the 7-site launch scope this is manageable (collect the 7 IDs manually); if scope later grows toward national coverage, building that list is real, unscoped effort — not part of the API integration work itself.
 - **Status vocabulary:** status labels in FR-N4.4 are a baseline derived from RSS announce types; map them to the exact values each site's feed exposes — they may not be identical across government sites.
 - **Scope change (2026-09-30) — HTML announcement pages are now read (FR-N1.6):** every HTML link on the live e-GP feed is a winner announcement (W0) whose only price is the winning bid, so leaving these pages unread left those works without a price. The team decided to read the single page each RSS item links to. **Compliance caveat, to be confirmed with the client:** this reverses the earlier "never scrape HTML" position (also stated in the SRS), and the hosts involved (`process.gprocurement.go.th`, and `process3.gprocurement.go.th` which serves the RSS feed) publish a `robots.txt` of `Disallow: /`. The safeguards above keep it to one request per announcement, throttled, on e-GP hosts only, with an off-switch.
+- **Scope change (2026-11-23) — final, per the customer's latest change (SRS v0.6):** admins are not alerted about failed or timed-out polls; failures show in run history and on the admin dashboard (US-N1.5, FR-N1.8, NFR-N1.4). Agency tags are curated by Tag Admins rather than assigned automatically, and no AI confidence threshold is applied (FR-N3.2, NFR-N3.7). Search covers the title, the agency and the TOR summary rather than the full TOR text (US-N4.1, FR-N4.1), and the search page offers status, site, tag, maximum-budget and fiscal-year filters (US-N4.2, FR-N4.2).
 - **Legality/compliance:** accessing public procurement disclosure data via either source still requires respecting each source's rate limits and terms of use (NFR-N1.1); the RSS feed needs no registration, `data.go.th` should still be used with a registered API key even though public reads worked without one in testing.
 - **Existing features (Part B)** are inferred from the portal's stated scope; confirm against the live site.
 - **Scope changes (previous revision):** account migration (N2) and tag merging (N3) were dropped — there's no legacy system to migrate from, and duplicate tags are handled by retiring the redundant one rather than merging two into one. In their place, admins get ongoing CRUD over vendor accounts and tags directly. Source configuration (N1) is gated behind a **Super Admin** tier, separate from regular Admin, since it controls where the system pulls data from.

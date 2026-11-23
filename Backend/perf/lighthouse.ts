@@ -51,7 +51,7 @@ async function main(): Promise<void> {
   const workId = existsSync(stateFile) ? (JSON.parse(readFileSync(stateFile, 'utf8')) as { workIds: string[] }).workIds[0] : null;
   const throttling = process.env.PERF_LIGHTHOUSE_THROTTLING === 'devtools' ? 'devtools' : 'simulate';
   const chromeFlags = ['--headless=new', '--no-sandbox', ...(process.env.PERF_LIGHTHOUSE_INSECURE === '1' ? ['--ignore-certificate-errors', '--allow-insecure-localhost'] : [])].join(' ');
-  const pages = ['/', '/search', `/search?q=${encodeURIComponent('ก่อสร้าง')}`, '/agencies', ...(workId ? [`/works/${workId}`] : [])];
+  const pages = ['/', '/search', `/search?q=${encodeURIComponent('ก่อสร้าง')}`, ...(workId ? [`/works/${workId}`] : [])];
 
   const outDir = path.join(__dirname, '.state', 'results', 'lighthouse');
   await fs.mkdir(outDir, { recursive: true });

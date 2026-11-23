@@ -472,7 +472,7 @@ updatedAt }`, ordered by facet then name. Retired tags are left out unless asked
 
 ### `GET /api/v1/gov-sites` · `GET /api/v1/gov-sites/:id`
 
-The government site directory: each site's `name`, `nameEn`, `shortCode`, `deptId`, `announceTypes`,
+The list of government sites (the search filters and a site's works page use it): each site's `name`, `nameEn`, `shortCode`, `deptId`, `announceTypes`,
 `enabled`, its polling settings, and (in the list) `worksCount` — counted the way the public search
 lists works. The detail route answers the site alone; a malformed id is `400`, an unknown one `404`.
 

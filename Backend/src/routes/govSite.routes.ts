@@ -7,9 +7,9 @@ import { requirePollAccess } from '../middlewares/requirePermission';
 import { asyncHandler } from '../utils/asyncHandler';
 import { pollLimiter } from '../middlewares/rateLimit.middleware';
 
-// Fully public -- E4/FR-E4.1: a Visitor browses the government site
-// directory (and drills into a site's works) without logging in. Mutating
-// and polling actions stay admin-gated below.
+// Fully public: the website lists the government sites (the search filters,
+// and a site's works page opened from a work's agency name) without logging
+// in. Mutating and polling actions stay admin-gated below.
 export const govSiteRouter = Router();
 govSiteRouter.get('/', asyncHandler(govSiteController.list));
 govSiteRouter.get('/:id', validate(govSiteParamsSchema, 'params'), asyncHandler(govSiteController.getById));

@@ -36,7 +36,6 @@ export function Footer() {
             <ul className="space-y-1.5 font-medium">
               <li><Link href="/" className="text-slate-500 hover:text-emerald-700 transition-colors">{lang === 'en' ? 'Home' : 'หน้าแรก'}</Link></li>
               <li><Link href={searchHref} className="text-slate-500 hover:text-emerald-700 transition-colors">{lang === 'en' ? 'Search Works' : 'ค้นหาโครงการ'}</Link></li>
-              <li><Link href="/agencies" className="text-slate-500 hover:text-emerald-700 transition-colors">{lang === 'en' ? 'Government Sites' : 'หน่วยงานภาครัฐ'}</Link></li>
               <li><Link href="/account/interests" className="text-slate-500 hover:text-emerald-700 transition-colors">{lang === 'en' ? 'Tag Vocabulary' : 'แท็กที่ติดตาม'}</Link></li>
               {isAdminRole && (
                 <li><Link href="/admin" className="text-slate-500 hover:text-sky-700 transition-colors">{lang === 'en' ? 'Admin Dashboard' : 'แดชบอร์ดผู้ดูแลระบบ'}</Link></li>

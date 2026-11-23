@@ -8,7 +8,7 @@ Targets (SRS / ProjectDescription NFR-N4.2, NFR-G2, Notification Timeliness):
 | Concurrent Poll Now behaves correctly | k6 `perf/k6/poll-now.js`: 30 admins press Poll Now at the same instant → exactly one 201, 29 × 409, nothing else; afterwards exactly one PollJob row | `npm run perf -- poll` |
 | Logins (bcrypt, 12 rounds) don't slow other requests to a crawl | k6 `perf/k6/login-load.js`: 20 browse requests/s alone, then the same while 10 sign-ins/s arrive (each from its own client address); browse p95 must stay < 1 s and sign-ins must succeed | `npm run perf -- login` |
 | Instant notifications within ~5 min of the poll | `tests/integration/notification-latency.check.ts` (part of `npm test`): a real poll brings 10 new works to a site 150 vendors follow → 1,500 emails to an SMTP server that takes 60 ms per message; the last must be accepted ≤ 5 min after Poll Now | `npm run check:notify-latency` |
-| Public pages interactive ≤ 2.5 s on a mid-range phone over 4G | Lighthouse 12.8 mobile defaults (emulated Moto G Power class phone, 4× CPU slowdown, Slow 4G 150 ms RTT / 1.6 Mbps), median Time to Interactive of 3 runs for `/`, `/search`, `/search?q=…`, `/agencies`, `/works/:id` — simulated (Lighthouse's model) or with the throttling really applied, over the local HTTP/1.1 server or HTTPS/HTTP/2 as in production | `npm run perf:lighthouse` |
+| Public pages interactive ≤ 2.5 s on a mid-range phone over 4G | Lighthouse 12.8 mobile defaults (emulated Moto G Power class phone, 4× CPU slowdown, Slow 4G 150 ms RTT / 1.6 Mbps), median Time to Interactive of 3 runs for `/`, `/search`, `/search?q=…`, `/works/:id` — simulated (Lighthouse's model) or with the throttling really applied, over the local HTTP/1.1 server or HTTPS/HTTP/2 as in production | `npm run perf:lighthouse` |
 
 ## Running
 
@@ -48,8 +48,8 @@ Results (k6 summaries, Lighthouse JSON, API log) go to `perf/.state/results/` (g
 | 10 sign-ins/s while browsing | browse p95 **42 ms → 43 ms** during sign-ins, 100 % sign-ins OK | PASS |
 | Instant notifications | 1,500 emails, last one **30.7 s** after Poll Now (worst case incl. 5 s claim wait) | PASS |
 | Pages interactive on mid-range phone / 4G — HTTPS/HTTP/2 as in production, simulated | all 5 pages **2.11 s** (scores 98–99) | PASS |
-| … with the phone/4G limits really applied (DevTools), local HTTP/1.1 | `/` 2.42 s, `/search` 2.46 s, `/search?q=` 2.45 s, `/agencies` 2.46 s, `/works/:id` 2.44 s | PASS (thin margin) |
-| … simulated, local HTTP/1.1 (strictest) | `/` 2.50 s, `/search` 2.59 s, `/search?q=` 2.64 s, `/agencies` 2.72 s, `/works/:id` 2.72 s (was 3.3–3.6 s) | 1 of 5 |
+| … with the phone/4G limits really applied (DevTools), local HTTP/1.1 | `/` 2.42 s, `/search` 2.46 s, `/search?q=` 2.45 s, `/works/:id` 2.44 s | PASS (thin margin) |
+| … simulated, local HTTP/1.1 (strictest) | `/` 2.50 s, `/search` 2.59 s, `/search?q=` 2.64 s, `/works/:id` 2.72 s (was 3.3–3.6 s) | 1 of 4 |
 
 ### Re-run — 2026-11-20, after the OWASP ASVS security changes
 
@@ -75,7 +75,7 @@ What these tests found and what was changed:
 - **Two admins clicking Poll Now at the same instant could both get a job.** Reproduced: on a warm connection pool 12 simultaneous enqueues created **12 jobs**. A unique "manual lock" on PollJob now guarantees exactly one (`check:ingestion` and `poll-now.js` cover it).
 - **Instant emails were sent one at a time** inside the poll; they now go out a few at a time (`EMAIL_SEND_CONCURRENCY`, default 5): 71.6 → 17.1 ms per email at 60 ms SMTP latency, i.e. ~17,500 follower × new-work pairs fit in 5 minutes.
 - **Pages:** `favicon.ico` was the 1980 × 1980 logo (889 KB) and was downloaded at high priority, pushing every page to ~7.8 s; it is now a 5.8 KB 16/32/48 px icon (~7.8 s → ~3.4 s). GET requests no longer send a `Content-Type` header, which had made every API call wait for a CORS preflight round trip.
-- **Pages showed their content only after ~180 KB of JavaScript and then an API call.** `/`, `/search`, `/agencies` and `/works/:id` now fetch their first data on the server (`B2GVendor/src/lib/serverApi.ts`, 1.5 s timeout, falls back to loading in the browser) — the works, results, sites and work detail are in the HTML, which also helps search engines (NFR-N4.5). Search uses one URL → query mapping on both sides (`lib/searchQuery.ts`), so the client only fetches when the URL asks for something new. Also: the navbar no longer requests `/account/profile` for visitors (a guaranteed 401), the tag list and site list are loaded once the browser is idle, the mono font is the system one (no 23 KB download), and both logos share one image request. In Docker the frontend reaches the API at `API_INTERNAL_URL` (`http://backend:4000/api/v1`, set in docker-compose).
+- **Pages showed their content only after ~180 KB of JavaScript and then an API call.** `/`, `/search` and `/works/:id` now fetch their first data on the server (`B2GVendor/src/lib/serverApi.ts`, 1.5 s timeout, falls back to loading in the browser) — the works, results and work detail are in the HTML, which also helps search engines (NFR-N4.5). Search uses one URL → query mapping on both sides (`lib/searchQuery.ts`), so the client only fetches when the URL asks for something new. Also: the navbar no longer requests `/account/profile` for visitors (a guaranteed 401), the tag list and site list are loaded once the browser is idle, the mono font is the system one (no 23 KB download), and both logos share one image request. In Docker the frontend reaches the API at `API_INTERNAL_URL` (`http://backend:4000/api/v1`, set in docker-compose).
 
 Known limits / follow-ups:
 

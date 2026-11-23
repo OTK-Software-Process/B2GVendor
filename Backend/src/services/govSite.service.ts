@@ -59,7 +59,7 @@ async function countWorksBySite(): Promise<Map<string, number>> {
 type PlainGovSite = ReturnType<IGovSite['toObject']>;
 const toPlain = (site: IGovSite): PlainGovSite => site.toObject();
 
-// Public directory (E4): the site plus how many works it currently has.
+// Public site list (search filters, a site's works page): the site plus how many works it currently has.
 export async function listGovSitesWithWorksCount(): Promise<(PlainGovSite & { worksCount: number })[]> {
   const [sites, counts] = await Promise.all([listGovSites(), countWorksBySite()]);
   return sites.map(site => ({ ...toPlain(site), worksCount: counts.get(site._id.toString()) ?? 0 }));

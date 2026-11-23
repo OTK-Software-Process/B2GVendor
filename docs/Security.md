@@ -200,7 +200,7 @@ admin screens only hide what a role cannot use. "Owner" is the signed-in account
 | Work · `tags` | Everyone | Tag Admin, Poll and Tag Admin, Super Admin |
 | Work · `excludedTags` | Never in a public response (left out of every `/works` query); used by the admin tag editor | The same tag roles, through the tag editor |
 | Work · `ingestionRelevance` | Admins; a `not-related` work is never shown publicly at all | The worker; the tag editor recomputes it |
-| GovSite · every field | Everyone (public directory) | Super Admin only |
+| GovSite · every field | Everyone (public list of sites) | Super Admin only |
 | Tag · vocabulary | Everyone | Tag roles; a site tag only through its site |
 | AuditLog · every field | Any Admin; `phone` values are redacted at write time | Nobody: append-only |
 | LoginFailure | Nobody | The server |

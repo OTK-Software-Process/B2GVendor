@@ -5,7 +5,7 @@ A multi-agency Thai government procurement disclosure portal — polls TOR/procu
 ## Repo layout
 
 ```
-B2GVendor/    Next.js frontend — public pages (search/home/agencies/work detail) and every admin
+B2GVendor/    Next.js frontend — public pages (search/home/work detail) and every admin
               screen (dashboard, ingestion, source config, tags, vendor/admin accounts, audit
               log) are wired to the real Backend; src/lib/mock-data.ts now only holds shared
               types and label tables.

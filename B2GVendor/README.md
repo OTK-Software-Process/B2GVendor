@@ -1,6 +1,6 @@
 # B2G Vendor — frontend
 
-The Next.js 16 website for B2G Vendor: the public pages (home, search, agencies, work detail), the
+The Next.js 16 website for B2G Vendor: the public pages (home, search, work detail), the
 account pages, and every admin screen. It has no data of its own: everything comes from the Backend
 API. Setup for the whole stack (database, API, worker, seed data) is in the
 [root README](../README.md).
